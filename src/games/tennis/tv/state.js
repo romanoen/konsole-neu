@@ -78,12 +78,13 @@ export const tempo = 1.25,
 
 export const delay = 0,
   autoCompensate = true;
-// How late swings arrive is learned separately for every player
+// How late swings arrive is learned separately for every player. Guests start with the value of the host, they look at the
+// same TV. Brand new: 90 ms, because AirPlay never arrives at once.
 export const learning = new Map(),
   learned = (id) => {
     if (!learning.has(id))
       learning.set(id, {
-        learned: id === 'self' ? clamp(Number(saved.learned) || 0, 0, 260) : 0,
+        learned: id === 'self' ? clamp(Number(saved.learned ?? 90) || 0, 0, 260) : learned('self').learned,
         timings: [],
         n: 0,
         target: id === 'self' ? aiming : new AimScale(),

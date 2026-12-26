@@ -25,7 +25,7 @@ import {
   setup,
   timingWindow,
 } from './state.js';
-import { dragging, makeNetted, makeRoller, makeShot } from './flight.js';
+import { dragging, giveTime, makeNetted, makeRoller, makeShot } from './flight.js';
 import { shout, tempoShown, toPhone } from './hud.js';
 
 // learned: how late your swings arrive (TV, wifi, reaction together), in ms.
@@ -123,7 +123,7 @@ export function applyShape(id, shape, from = 'self') {
     game.queued = null;
     return;
   }
-  if (q.dt > -0.25) recordTiming((q.raw + soundLead()) * 1000);
+  if (q.dt > -0.25 && !game.shot.hurried) recordTiming((q.raw + soundLead()) * 1000);
   const high = game.shot.type === 'high';
   q.shape = { ...shape, power: clamp(Number(shape.power) || 0, 0.03, 1), aim: clamp(Number(shape.aim) || 0, -1, 1) };
   q.waiting = Number.isFinite(shape.heading); // where to is told by aimsAt() in a moment
@@ -381,6 +381,7 @@ export function playShot() {
     const lf = isTooSlow(game.foe, s);
     s.stretch = shot.roller ? 2 : Math.max(lf, distance(game.foe, s, look));
     s.sluggish = lf > 1;
+    giveTime(s, game.foe);
     s.winner = !fault && !warm && director.focus === 'everything' && s.stretch > 1;
     if (s.winner) s.waiting = false;
     if (s.winner && look === 'smash') s.v.y = 6.5; // bounces into the crowd
@@ -403,6 +404,7 @@ export function playShot() {
     s.stretch = shot.roller ? 2 : Math.max(lm, distance(game.me, s, look));
     s.sluggish = !fault && !warm && lm > 1;
     s.ace = !fault && !warm && s.stretch > 1;
+    giveTime(s, game.me);
     runUp(s, s.type);
   }
   if (!fault) {

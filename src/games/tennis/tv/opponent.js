@@ -5,7 +5,7 @@ import { LINE } from './shot.js';
 import { sounds } from './atmosphere.js';
 import { NEAR_TEAM, whoTakes } from './players.js';
 import { director, game } from './state.js';
-import { dragging, makeNetted, makeShot } from './flight.js';
+import { dragging, giveTime, makeNetted, makeShot } from './flight.js';
 import { callTurn, isTooSlow, runUp } from './movement.js';
 import { sense, strike } from './swing.js';
 
@@ -37,6 +37,7 @@ export function foeShoots(b, from) {
   s.tight = b.tight;
   s.sluggish = director.focus === 'everything' && game.warm >= game.warmUpHits && isTooSlow(game.me, s) > 1;
   s.ace = !!b.ace || s.sluggish;
+  giveTime(s, game.me);
   game.me.hopAt = game.T;
   s.shift0 = Math.random() * 1.6 - 0.6; // never stands in exactly the same place
   s.recover = game.foe.g.position.x * 0.45 + b.x * 0.12; // the opponent does not make it all the way back to the middle
@@ -48,7 +49,8 @@ export function foeShoots(b, from) {
     game.shake = 0.25;
     game.foe.act = { kind: 'leap', dir: 1, T: game.T, done: game.T, lead: 0.2, tail: 0.35 };
   }
-  sense(game.me, b.kind === 'attack' ? 'closing' : 'distant', 0.3 + 0.4 * (b.fast || 0));
+  // An attack is felt at once, before the TV shows it
+  sense(game.me, b.kind === 'attack' ? 'closing' : 'distant', 0.3 + 0.4 * (b.fast || 0), 0, b.kind !== 'attack');
   runUp(s, b.kind);
   callTurn();
 }

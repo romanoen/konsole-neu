@@ -35,3 +35,9 @@ In `tools/`. The results are in Git, they are only needed after a change.
 | `build-phone-sounds.mjs` | the sounds for the speaker of the phone, run after the first one |
 | `build-announcer.py` | the announcements |
 | `figures/build-meshes.mjs`, then `figures/build-medium-mesh.mjs` | the body parts, needs `meshoptimizer` |
+
+## Delay of the TV
+
+AirPlay shows everything late, measured on 2026-12-26 on the TV of the user: 214 ms. The game learns this value from the swings (`learned` in `state.js`), remembers it and lets the ring turn green earlier by that amount. That fixes the timing, but not the lost reaction time.
+
+`giveTime` in `flight.js` therefore gives every ball that flies towards a human a minimum time: `reaction` in `LEVELS` plus the learned delay. It makes the ball fly longer, does not shrink the ring on such balls and does not learn from them. Balls out of reach after a dive stay fast. An attack vibrates at once instead of waiting for the picture.

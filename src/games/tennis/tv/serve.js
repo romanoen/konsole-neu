@@ -7,7 +7,7 @@ import { FAR_TEAM, NEAR_TEAM, duel, everyone, human, receiver } from './players.
 import { callTurn, markAsHit, movePlayer, poses, runUp } from './movement.js';
 import { markGround } from './cue.js';
 import { director, game, tempo } from './state.js';
-import { makeNetted, makeShot } from './flight.js';
+import { giveTime, makeNetted, makeShot } from './flight.js';
 import { drawScore, matchPoint, showCall, tag, tempoShown, toPhone } from './hud.js';
 import { foeShoots } from './opponent.js';
 import { endPoint } from './points.js';
@@ -232,6 +232,7 @@ export function cpuServe(p) {
   game.shake = Math.max(game.shake, 0.12);
   burst(from, 6, 0xfff27a);
   if (fault) return;
+  giveTime(s, receiver(s));
   receiver(s).hopAt = game.T;
   if (d > 0) runUp(s, 'drive');
   callTurn();

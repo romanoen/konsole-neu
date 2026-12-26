@@ -7,10 +7,11 @@
 //   Target   close to the line there is little room for inaccuracy
 // Too early: the ball gets long and drifts across. Too late: net or drifting outwards.
 
+// reaction: every ball leaves you at least this many real seconds, after subtracting the delay of the TV (see giveTime)
 export const LEVELS = {
-  relaxed: { win: 1.5, foe: 0.8 },
-  normal: { win: 1.1, foe: 0.97 },
-  proLevel: { win: 0.8, foe: 1.1 },
+  relaxed: { win: 1.5, foe: 0.8, reaction: 0.86 },
+  normal: { win: 1.1, foe: 0.97, reaction: 0.76 },
+  proLevel: { win: 0.8, foe: 1.1, reaction: 0.66 },
 };
 export const FREE = 0.07,
   LIMIT = 0.25;

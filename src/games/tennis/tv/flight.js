@@ -2,7 +2,7 @@
 import { ball, clamp, lerp } from './graphics.js';
 import { human } from './players.js';
 import { MARGIN } from './movement.js';
-import { GRAVITY, game } from './state.js';
+import { GRAVITY, game, learned, tempo } from './state.js';
 import { IN_HAND_TIME, RELEASE_AT } from './serve.js';
 
 export function makeShot(from, toX, dir, type, c) {
@@ -38,6 +38,23 @@ export function makeShot(from, toX, dir, type, c) {
     bounced: false,
     missedAt: null,
   };
+}
+// Minimum time for humans: a ball that arrives too fast flies longer, and the delay of the TV is added on top. Otherwise AirPlay
+// eats up most of the reaction time in long rallies. Balls out of reach (after a dive) stay fast.
+export function giveTime(s, p) {
+  if (!human(p) || s.fault || s.roller || s.ace || s.sluggish) return;
+  const seconds = game.level.reaction * (s.air ? 0.88 : 1) + clamp(learned(p.player).learned, 0, 220) / 1000;
+  const factor = (seconds * tempo * (1 + Math.min(0.25, game.rally * 0.025))) / (s.t1 + s.t2);
+  if (factor <= 1) return;
+  s.t1 *= factor;
+  s.t2 *= factor;
+  s.bow /= factor;
+  s.tHit = s.t0 + s.t1 + s.t2;
+  s.v.x /= factor;
+  s.v.z /= factor;
+  if (!s.air) s.v.y = (s.end.y - s.bounce.y) / s.t2 - 0.5 * GRAVITY * s.t2;
+  s.hurried = true;
+  s.tight = Math.max(s.tight ?? 1, 0.95); // the green ring does not shrink on top of that
 }
 // Wide balls drift even further out after the bounce: that is how you have to leave the court
 export function dragging(s, m) {
