@@ -1,6 +1,6 @@
 import './html.js';
 const THREE = window.THREE;
-import { setzeOrt, portraet, bodenGlut, verdunkle, bewegt, renderer, scene, camera, clamp, lerp, Athlete, ball, setTrail, updateBall, updateSmear, updateStage, burst, spark, dust, confetti, fontaene, impact, bounceMark, speedLines, netHit, board, tafel, adapt, stats, draw, warmUp, resize } from './grafik.js';
+import { setzeOrt, portraet, bodenGlut, verdunkle, bewegt, renderer, scene, camera, clamp, lerp, Athlete, ball, setTrail, updateBall, updateSmear, updateStage, burst, spark, dust, confetti, fontaene, impact, bounceMark, speedLines, netHit, board, tafel, adapt, spare, stats, draw, warmUp, resize } from './grafik.js';
 import { aussehen } from './figuren/typen.js';
 import { Regie, FOE, Kombo } from './regie.js';
 import { Stand } from './regeln.js';
@@ -19,7 +19,7 @@ const HEIM = 2.8, Z_ME = 11.6, Z_FOE = -11.6;
 const NAH = [], FERN = []; let alle = [], me, foe, ich;
 const runde = () => api.spieler?.() ?? [{ id: 'ich', name: 'Du', farbe: '#41c8ff' }], wer = (id) => runde().find((q) => q.id === id);
 const mensch = (p) => !!p?.spieler && (p.spieler === 'ich' || !!wer(p.spieler) && !wer(p.spieler).weg);
-function wegMit(p) { p.fein?.dispose(); for (const m of [p.g, p.mesh, p.ink, p.spiegel, p.shadow, p.strings, p.smear?.mesh]) if (m) { m.removeFromParent(); m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.druck?.dispose(); m.material?.dispose(); } p.schild.remove(); }
+function wegMit(p) { p.fein?.mittel.dispose(); p.fein?.dispose(); for (const m of [p.g, p.mesh, p.ink, p.spiegel, p.shadow, p.strings, p.smear?.mesh]) if (m) { m.removeFromParent(); m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.druck?.dispose(); m.material?.dispose(); } p.schild.remove(); }
 // belegung: { nah: [Kennung oder null, …], fern: […] }. Neu gebaut wird nur, wer sich geaendert hat.
 let stufe = 'normal';      // danach richtet sich, welche Rivalen antreten
 function stelleAuf({ nah, fern }) {
@@ -801,7 +801,9 @@ function step(dt) {
 const neueSicht = () => ({ x: 0, y: 8.2, z: 24.2, lx: 0, ly: 0.9, lz: 0, roll: 0, nah: 0, fov: 0 }), sichten = [neueSicht(), neueSicht()], HALB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), mp = new THREE.Vector3(), ort = new THREE.Vector3(); let menueT = 0, schub = 0;
 let last = performance.now();
 function frame(now) {
-  adapt(now - last);
+  // Im Menue passiert wenig, dort reichen 30 Bilder/s. Beim Kalibrieren und wenn der Ball hereinfliegt, bleibt es fluessig.
+  const gemach = menue.offen && !vorspann && !wahl.flug && $('kalib').hidden; if (gemach && now - last < 26) return;
+  if (!gemach) adapt(now - last);
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
   // Zeitlupe nur ganz kurz nach einem Gewinnschlag. Beim Schmettern laeuft alles in vollem Tempo.
   const want = game.state === 'pause' && now < game.replay ? 0.25 : 1;
@@ -989,7 +991,7 @@ function begin() {
   const erst = !game.lief, warm = game.warm < WARM; game.lief = true; game.next = performance.now() + (erst ? 7500 : 2000); if (!erst) return;
   clearTimeout(grosserStand.a); grosserStand.a = setTimeout(() => { if (game.state === 'pause' && !menue.offen) showCall('Gleich geht’s los', 3600); }, 1300);      // vorher stehen dort noch die Namen
 }
-api.handy({ type: 'da' }); oeffneMenue();
+if (api.waerme) spare(api.waerme); api.handy({ type: 'da' }); oeffneMenue();
 // Bei „Von vorn“ faengt nur die Musik neu an. Wer am Handy schon etwas antippt, ueberspringt den Vorspann.
 if (!api.nochmal) {
   $('tennis').classList.add('vorspann'); const huepft = () => { cheer = 1; juble(true, 1.6); juble(false, 1.6); for (const p of alle) p.laune = { art: 'jubel', T: game.T, gross: false, dauer: 1.5 }; };
@@ -997,7 +999,7 @@ if (!api.nochmal) {
 } else musikNeu = true;
 
 export default {
-  bild() { frame(performance.now()); }, groesse() { resize(); }, zeiger() {}, tipp() {},
+  bild() { frame(performance.now()); }, groesse() { resize(); }, spare, zeiger() {}, tipp() {},
   nachricht(m, von = 'ich') {
     // Im Browser schwingen Gaeste mit dem Finger (gast.js), mit der App wie der Gastgeber (handy.js)
     if (m.type === 'pose') return setPose(m.q, von); if (m.type === 'ready') { bereit.add(von); if (m.frisch) { gelernt(von).ziel.proben = []; gelernt(von).n = 0; if (von === 'ich') { eingespielt = false; remember(); } if (!game.lief) game.warm = 0; } }

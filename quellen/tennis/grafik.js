@@ -85,6 +85,15 @@ const sky = far(new THREE.Mesh(new THREE.SphereGeometry(180, 24, 12), new THREE.
       vec2 q = vec2(a * 3.6 + t * 0.008, y * 9.0); float f = n2(q) * 0.55 + n2(q * 2.1 + 3.0) * 0.28 + n2(q * 4.3 + 9.0) * 0.17;
       c = mix(c, mix(vec3(0.30, 0.10, 0.32), vec3(0.16, 0.12, 0.40), smoothstep(0.08, 0.30, y)), smoothstep(0.42, 0.62, f) * 0.75); vec2 g = vec2(a * 60.0, y * 90.0); c += step(0.985, h(floor(g))) * smoothstep(0.4, 0.05, length(fract(g) - 0.5)) * smoothstep(0.28, 0.6, y) * 0.8; gl_FragColor = vec4(c, 1.0); }` })));
 sky.renderOrder = -10;
+if (!LEICHT) {                     // Verlauf und Wolken einmal ausrechnen, das spart Akku. Nur die Sterne entstehen weiter pro Bildpunkt, sonst waeren sie unscharf.
+  const rt = new THREE.WebGLRenderTarget(1024, 512, { depthBuffer: false }), S = new THREE.Scene(), alt = sky.material, sterne = 'vec2 g = vec2(a * 60.0, y * 90.0);', [vorn, hinten] = alt.fragmentShader.split(sterne);
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 k; void main(){ k = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: vorn.replace('varying vec3 d;', 'varying vec2 k;').replace(/vec3 n = normalize\(d\);.*?a = atan\(n\.x, -n\.z\);/, 'float y = k.y, a = (k.x - 0.5) * 6.28318;') + ' gl_FragColor = vec4(c, 1.0); }' }));
+  q.frustumCulled = false; S.add(q); renderer.setRenderTarget(rt); renderer.render(S, camera); renderer.setRenderTarget(null); q.geometry.dispose(); q.material.dispose();
+  sky.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { wolken: { value: rt.texture } }, vertexShader: alt.vertexShader,
+    fragmentShader: `varying vec3 d; uniform sampler2D wolken; float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+    void main(){ vec3 n = normalize(d); if (n.y < 0.0) { gl_FragColor = vec4(0.010, 0.016, 0.055, 1.0); return; } float y = n.y, a = atan(n.x, -n.z); vec3 c = texture2D(wolken, vec2(a / 6.28318 + 0.5, y)).rgb; ${sterne}${hinten}` }); alt.dispose();
+}
 if (LEICHT) {                      // Wolken einmal ausrechnen, danach nur noch ein Bild, und zuletzt zeichnen
   const rt = new THREE.WebGLRenderTarget(1024, 256, { wrapS: THREE.RepeatWrapping, depthBuffer: false }), S = new THREE.Scene(), alt = sky.material;
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, uniforms: alt.uniforms, vertexShader: 'varying vec2 k; void main(){ k = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -712,7 +721,16 @@ lines.frustumCulled = false; lines.renderOrder = 20; scene.add(lines);
 export function speedLines(k) { lines.material.uniforms.a.value = Math.max(lines.material.uniforms.a.value, k); }
 
 /* ---------- Leistung: passt sich dem Geraet an ---------- */
-const start = LEICHT ? 1 : Math.min(devicePixelRatio || 1, 1920 / innerWidth), quality = { ratio: start, max: start, ms: 16, wait: 0, level: 0 };
+// Mehr als 1600 Bildpunkte Breite sieht man am Fernseher kaum, sie kosten aber Akku. Ist das Handy heiss oder im Stromsparmodus, wird es weniger, siehe spare().
+const BREITE = [1600, 1440, 1280, 1120]; let spar = 0, strom = false;
+const deckel = () => LEICHT ? 1 : Math.min(devicePixelRatio || 1, BREITE[spar] / innerWidth), quality = { ratio: deckel(), max: deckel(), ms: 16, wait: 0, level: 0 };
+const stufe = () => Math.max(quality.level, spar > 2 ? 2 : 0);
+function publikumZeigen() { crowd.geometry.instanceCount = Math.round(crowdMax * [1, 0.72, 0.45][stufe()]); extras.forEach((b) => { b.visible = stufe() < 2; }); }
+// waerme: 0 normal, 1 etwas warm, 2 heiss, 3 kritisch (ProcessInfo.thermalState). Runter geht es sofort, hoch erst nach und nach ueber adapt().
+export function spare({ waerme = 0, sparmodus = false }) {
+  if (LEICHT) return; const neu = waerme >= 3 ? 3 : waerme === 2 ? 2 : sparmodus ? 1 : 0; strom = sparmodus; if (neu === spar) return;
+  spar = neu; quality.max = deckel(); quality.wait = 0; publikumZeigen(); if (quality.ratio > quality.max) { quality.ratio = quality.max; resize(); }
+}
 export function resize() {
   renderer.setPixelRatio(quality.ratio); const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   pMat.uniforms.px.value = h * quality.ratio * 1.1; stimmungU.px.value = h * quality.ratio * 0.9; lines.material.uniforms.r.value = camera.aspect;
@@ -720,17 +738,18 @@ export function resize() {
 resize();
 export function adapt(ms) {
   if (ms > 250) return;                        // Tab war weg
+  if (strom) ms /= 2;                          // im Stromsparmodus gibt iOS der Seite nur 30 Bilder/s, das ist kein Ruckeln
   quality.ms = lerp(quality.ms, ms, 0.04); quality.wait += ms; if (quality.wait < 1500) return;
   if (LEICHT) return;                          // auf dem Fernseher friert jedes Umstellen das Bild 1 bis 2 Sekunden ein
   if (quality.ms > 19.5 && quality.ratio > 0.8) quality.ratio = Math.max(0.8, quality.ratio * 0.84);
-  else if (quality.ms > 20 && quality.level < 2 && !strandAn) { quality.level++; if (!LEICHT) crowd.geometry.instanceCount = Math.round(crowdMax * (quality.level === 1 ? 0.72 : 0.45)); if (quality.level === 2) extras.forEach((b) => { b.visible = false; }); }
+  else if (quality.ms > 20 && quality.level < 2 && !strandAn) { quality.level++; publikumZeigen(); }
   else if (quality.ms > 24 && quality.ratio > 0.6) quality.ratio = Math.max(0.6, quality.ratio * 0.84);
   else if (quality.ms < 17.4 && quality.ratio < quality.max && quality.wait > 8000) quality.ratio = Math.min(quality.max, quality.ratio * 1.1);
   else return;
   quality.wait = 0; resize();
 }
 let shown = { calls: 0, triangles: 0 };
-export const stats = () => `${Math.round(1000 / quality.ms)} Bilder/s, Schärfe ${Math.round(quality.ratio / quality.max * 100)} %, ${shown.calls} Aufrufe, ${Math.round(shown.triangles / 1000)}k Dreiecke`;
+export const stats = () => `${Math.round(1000 / quality.ms)} Bilder/s, Schärfe ${Math.round(quality.ratio * innerWidth)} breit, Sparstufe ${spar}, ${shown.calls} Aufrufe, ${Math.round(shown.triangles / 1000)}k Dreiecke`;
 
 /* ---------- Stadion oder Strand ---------- */
 let strand = null, strandAn = false;
@@ -761,20 +780,21 @@ export function updateStage(dt, st) {
 }
 function videowand(athletes) {
   if (strandAn) return;
-  // Videowand: jedes vierte Bild neu, klein und ohne Arena
+  // Videowand: fuenfmal pro Sekunde neu, klein und ohne Arena
   if (LEICHT) {                                 // Fernseher: seltener, ohne Kontur und Schatten
     if (frameNo++ % 12 === 0) {
       const weg = [lines, ...athletes.flatMap((a) => [a.ink, a.shadow])], war = weg.map((m) => m.visible); weg.forEach((m) => { m.visible = false; });
       film.value = 1; scene.background = TVBG; renderer.setRenderTarget(feed); renderer.render(scene, tv); renderer.setRenderTarget(null); scene.background = null; film.value = 0;
       weg.forEach((m, i) => { m.visible = war[i]; });
     }
-  } else if (quality.level < 2 && frameNo++ % 4 === 0) { const l = lines.visible; lines.visible = false; scene.background = TVBG; renderer.setRenderTarget(feed); renderer.render(scene, tv); renderer.setRenderTarget(null); scene.background = null; lines.visible = l; }
+  } else if (stufe() < 2 && frameNo++ % 12 === 0) { const l = lines.visible; lines.visible = false; scene.background = TVBG; renderer.setRenderTarget(feed); renderer.render(scene, tv); renderer.setRenderTarget(null); scene.background = null; lines.visible = l; }
 }
 
 // Foto vom Kopf einer Figur, so wie sie gerade auf dem Platz steht. Nur direkt vor draw() aufrufen, das Bild wird danach uebermalt.
 // Unterarme und Schlaeger verschwinden solange im Koerper, sonst sind sie vor dem Gesicht. Das Licht kommt von vorn.
 const PORTRAET = 7, VORM_GESICHT = [11, 12, 13, 14], linse = new THREE.PerspectiveCamera(21, 1, 0.1, 20); linse.layers.set(PORTRAET);
 export function portraet(a, farbe, px = 220) {
+  if (a.fein) a.mesh.geometry = a.ink.geometry = a.fein;      // so nah lohnt sich das feine Netz, danach stellt outline() es wieder um
   const kopf = a.bones[2].matrixWorld, o = new THREE.Vector3().setFromMatrixPosition(kopf), vor = new THREE.Vector3().setFromMatrixColumn(kopf, 2).negate(), rechts = new THREE.Vector3().setFromMatrixColumn(kopf, 0), m = a.gesicht.miene.value, b = a.gesicht.blick.value, war = [m.clone(), b.clone(), a.edge.value], klar = renderer.getClearColor(new THREE.Color()).clone(), alpha = renderer.getClearAlpha(), r = renderer.getPixelRatio(), h = renderer.domElement.height;
   o.y += 0.16; linse.position.copy(o).addScaledVector(vor, 1.75).addScaledVector(rechts, 0.5); linse.position.y += 0.06; linse.lookAt(o); linse.updateMatrixWorld(); m.set(...a.ruhe); b.set(0, 0, 0, 0); a.edge.value = 0.008;
   const brust = new THREE.Vector3().setFromMatrixPosition(a.bones[1].matrixWorld), arme = VORM_GESICHT.map((i) => a.bones[i].matrixWorld.clone()), sonne = flut.position.clone(); for (const i of VORM_GESICHT) a.bones[i].matrixWorld.makeScale(0.001, 0.001, 0.001).setPosition(brust); flut.position.copy(vor).multiplyScalar(12).addScaledVector(rechts, 7); flut.position.y += 11; flut.updateMatrixWorld();

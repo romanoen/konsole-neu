@@ -2,6 +2,7 @@
 // Ein Zeichenaufruf fuer die Figur, je einer fuer Kontur und Schattenriss.
 const THREE = window.THREE;
 import { TEILE, DATEN } from './figuren/daten.js';
+import { MITTEL, ECKEN } from './figuren/mittel.js';
 import { ID, figurenMaterial } from './figuren/material.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -27,9 +28,10 @@ export const HEAD_AT = 0.6;     // Abstand Griff bis Mitte der Schlagflaeche
 
 /* ---------- Koerper aus fertigen Teilen zusammensetzen ----------
    Die Teile sind mit figuren/formen.mjs modelliert. Jedes bekommt hier Gewichte fuer die Knochen, Farbe und Art der Oberflaeche. */
+let mroh; const ecken2 = () => mroh ||= new Uint16Array(Uint8Array.from(atob(ECKEN), (c) => c.charCodeAt(0)).buffer);
 let roh; const datei = () => roh ||= Uint8Array.from(atob(DATEN), (c) => c.charCodeAt(0)).buffer;
 class Koerper {
-  constructor(grob) { this.grob = grob ? '~' : ''; this.pos = []; this.nor = []; this.col = []; this.form = []; this.art = []; this.si = []; this.sw = []; this.idx = []; }
+  constructor(grob) { this.grob = grob ? '~' : ''; this.pos = []; this.nor = []; this.col = []; this.form = []; this.art = []; this.si = []; this.sw = []; this.idx = []; this.idx2 = []; }      // idx2: dieselben Punkte mit weniger Dreiecken, siehe figuren/mittel.mjs
   punkt(p, n, c, f, id, ao, w) {
     this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.col.push(c.r, c.g, c.b); this.form.push(f.x, f.y, f.z); this.art.push(id, ao);
     const e = Object.entries(w).filter((x) => x[1] > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = e.reduce((s, x) => s + x[1], 0);
@@ -41,16 +43,19 @@ class Koerper {
     const base = this.pos.length / 3, c = new THREE.Color(farbe ?? 0xffffff), p = V(), m = V(), f = V();
     for (let i = 0; i < n; i++) { f.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).divideScalar(15000); m.set(N[i * 3] * seite, N[i * 3 + 1], N[i * 3 + 2]).normalize(); p.set(((f.x - um[0]) * mass + um[0] + x) * seite, (f.y - um[1]) * mass + um[1], (f.z - um[2]) * mass + um[2]); this.punkt(p, m, c, f, id, A[i] / 255, typeof gewicht === 'function' ? gewicht(p) : { [gewicht]: 1 }); }
     for (let i = 0; i < ecken; i += 3) this.idx.push(J[i] + base, J[i + (seite < 0 ? 2 : 1)] + base, J[i + (seite < 0 ? 1 : 2)] + base);
+    const [ab, zahl] = this.grob ? [0, 0] : MITTEL[name], M = zahl && ecken2(); for (let i = ab; i < ab + zahl; i += 3) this.idx2.push(M[i] + base, M[i + (seite < 0 ? 2 : 1)] + base, M[i + (seite < 0 ? 1 : 2)] + base);
   }
   geo(g, c, w, m, id = ID.rahmen) {      // fertige three.js-Form uebernehmen
     const p = g.attributes.position, n = g.attributes.normal, base = this.pos.length / 3, n3 = new THREE.Matrix3().getNormalMatrix(m), col = new THREE.Color(c);
     for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i).applyMatrix4(m); this.punkt(v, V().fromBufferAttribute(n, i).applyMatrix3(n3).normalize(), col, v, id, 1, { [w]: 1 }); }
-    for (let i = 0; i < g.index.count; i++) this.idx.push(g.index.getX(i) + base);
+    for (let i = 0; i < g.index.count; i++) { this.idx.push(g.index.getX(i) + base); this.idx2.push(g.index.getX(i) + base); }
   }
   fertig() {
     const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
     f('position', this.pos, 3); f('normal', this.nor, 3); f('color', this.col, 3); f('form', this.form, 3); f('art', this.art, 2); f('skinWeight', this.sw, 4);
-    g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.si, 4)); g.setIndex(this.idx); return g;
+    g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.si, 4)); g.setIndex(this.idx);
+    if (!this.grob) { const m = g.mittel = new THREE.BufferGeometry(); for (const n in g.attributes) m.setAttribute(n, g.attributes[n]); m.setIndex(this.idx2); }
+    return g;
   }
 }
 const at = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
@@ -366,10 +371,10 @@ export class Athlete {
       this.bones[B['t' + (i + 1)]].matrixWorld.makeBasis(V().crossVectors(y, z), y, z).setPosition(T[i].p);
     }
   }
-  // Umriss bleibt auf dem Schirm gleich dick. Weit weg reicht das grobe Netz, den Unterschied sieht niemand.
+  // Umriss bleibt auf dem Schirm gleich dick. Weit weg reicht das grobe Netz, im Spiel und im Menue das mittlere, den Unterschied sieht niemand. Das feine kommt nur in Nahaufnahmen.
   outline(camera, um = 1) {
     const q = this.g.position, c = camera.position, weit = Math.hypot(q.x * um - c.x, q.y - c.y, q.z * um - c.z) * camera.fov; this.edge.value = clamp(weit * 0.0000195, 0.0045, 0.022);
-    this.fein ??= this.mesh.geometry; const g = weit > 620 ? this.shadow.geometry : this.fein; if (this.mesh.geometry !== g) this.mesh.geometry = this.ink.geometry = g;
+    this.fein ??= this.mesh.geometry; const g = weit > 620 ? this.shadow.geometry : weit > 230 ? this.fein.mittel : this.fein; if (this.mesh.geometry !== g) this.mesh.geometry = this.ink.geometry = g;
   }
 }
 

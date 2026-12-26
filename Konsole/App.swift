@@ -26,6 +26,7 @@ final class Zentrale: NSObject, WKScriptMessageHandler {
     weak var fernseher: Webseite? { didSet { meldeFernseher() } }
     private let haptik = Haptik()
     private let nahton = Nahton()
+    private let licht = Licht()
     private lazy var netz: Netz = {
         let netz = Netz(ordner: Bundle.main.bundleURL.appendingPathComponent("Web", isDirectory: true))
         netz.melde = { [weak self] in self?.handy?.rufe("netz", $0) }
@@ -54,6 +55,8 @@ final class Zentrale: NSObject, WKScriptMessageHandler {
         case "angebot": netz.biete(body["an"] as? Bool ?? false, name: body["name"] as? String ?? "", code: body["code"] as? String ?? "")
         case "einstellungen": if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         case "rand": handy?.imSpiel = body["an"] as? Bool ?? false
+        case "dunkel": licht.dunkel(body["an"] as? Bool ?? false, handy?.view.window?.windowScene?.screen)
+        case "sensorruht": lassSensorRuhen(body["an"] as? Bool ?? false)
         case "sensor": schalteSensor(body["an"] as? Bool ?? false, roh: body["roh"] as? Bool ?? false)
         default:
             let vomHandy = message.webView === handy?.view
@@ -67,6 +70,17 @@ final class Zentrale: NSObject, WKScriptMessageHandler {
         let geraet = UIDevice.current
         fernseher?.rufe("empfang", ["art": "akku", "stand": geraet.batteryLevel, "laedt": geraet.batteryState == .charging || geraet.batteryState == .full] as [String: Any])
     }
+
+    /// Wird das Handy heiss oder ist der Stromsparmodus an, zeichnet der Fernseher sparsamer.
+    func meldeWaerme() {
+        let info = ProcessInfo.processInfo
+        fernseher?.rufe("empfang", ["art": "waerme", "waerme": info.thermalState.rawValue, "sparmodus": info.isLowPowerModeEnabled] as [String: Any])
+    }
+
+    /// Verlaesst man die App oder oeffnet das Kontrollzentrum, gilt wieder die eigene Helligkeit.
+    func appVorn(_ vorn: Bool) { licht.vorn(vorn) }
+    /// Eine frisch geladene Handyseite weiss nichts mehr vom Abdunkeln
+    func neueSeite() { licht.dunkel(false, nil) }
 
     /// Aus dem Hintergrund zurueck: Die Verbindungen der Gaeste muessen neu aufgebaut werden
     func wiederDa() { netz.neustart(); suche.neustart(); runden.neustart() }
@@ -89,6 +103,9 @@ final class Zentrale: NSObject, WKScriptMessageHandler {
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(meldeAkku), name: name, object: nil)
         }
+        for name in [ProcessInfo.thermalStateDidChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.meldeWaerme() } }
+        }
     }
 
     func meldeFernseher() {
@@ -98,17 +115,90 @@ final class Zentrale: NSObject, WKScriptMessageHandler {
 
     /// roh: Alle Bewegungsdaten gehen an das Handy-Teil des Spiels, sonst steuert das Handy den Zeiger auf dem Fernseher.
     private var roh = false
+    private var ruht = false
+    private static let takt = 1.0 / 100
+
+    /// Pause: Der Sensor laeuft langsam weiter, damit die Ausrichtung zum Fernseher erhalten bleibt, meldet aber nichts.
+    private func lassSensorRuhen(_ an: Bool) {
+        ruht = an
+        guard bewegung.isDeviceMotionActive else { return }
+        bewegung.deviceMotionUpdateInterval = an ? 0.25 : Self.takt
+        haptik.halteBereit(!an)
+    }
+
     private func schalteSensor(_ an: Bool, roh: Bool = false) {
         self.roh = roh
+        ruht = false
         haptik.halteBereit(an)
         guard an else { return bewegung.stopDeviceMotionUpdates() }
-        guard bewegung.isDeviceMotionAvailable, !bewegung.isDeviceMotionActive else { return }
-        bewegung.deviceMotionUpdateInterval = 1.0 / 100
+        guard bewegung.isDeviceMotionAvailable else { return }
+        bewegung.deviceMotionUpdateInterval = Self.takt
+        guard !bewegung.isDeviceMotionActive else { return }
         bewegung.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: .main) { [weak self] daten, _ in
             guard let daten else { return }
             MainActor.assumeIsolated {
-                guard let self else { return }
+                guard let self, !self.ruht else { return }
                 if self.roh { self.handy?.bewegung(daten) } else { self.fernseher?.zeiger(daten) }
+            }
+        }
+    }
+}
+
+/// Dunkelt das Handy ab, solange alle zum Fernseher schauen. Danach gilt wieder die Helligkeit, die vorher eingestellt war.
+@MainActor
+final class Licht {
+    private static let dunkel: CGFloat = 0.12
+    private var soll = false
+    private weak var schirm: UIScreen?
+    private var vorher: CGFloat?
+    private var blende: Timer?
+
+    func dunkel(_ an: Bool, _ schirm: UIScreen?) {
+        soll = an
+        if let schirm { self.schirm = schirm }
+        if an { runter() } else { hoch() }
+    }
+
+    func vorn(_ vorn: Bool) {
+        if !vorn { hoch(sofort: true) } else if soll { runter() }
+    }
+
+    private func runter() {
+        guard vorher == nil, let schirm, schirm.brightness > Self.dunkel else { return }
+        vorher = ziel ?? schirm.brightness     // wird es gerade erst wieder hell, zaehlt das Ziel
+        fahre(auf: Self.dunkel, dauer: 0.6)
+    }
+
+    private func hoch(sofort: Bool = false) {
+        guard let alt = vorher else {
+            if sofort { beendeBlende(auf: nil) }
+            return
+        }
+        vorher = nil
+        if sofort { beendeBlende(auf: alt) } else { fahre(auf: alt, dauer: 0.2) }
+    }
+
+    private var ziel: CGFloat?
+    /// Eine laufende Blende sofort ans Ende bringen, im Hintergrund liefe sie nicht weiter.
+    private func beendeBlende(auf wert: CGFloat?) {
+        blende?.invalidate()
+        blende = nil
+        if let wert = wert ?? ziel { schirm?.brightness = wert }
+        ziel = nil
+    }
+
+    private func fahre(auf wert: CGFloat, dauer: Double) {
+        blende?.invalidate()
+        guard let schirm else { return }
+        ziel = wert
+        let start = schirm.brightness, schritte = max(1, Int(dauer * 30))
+        var n = 0
+        blende = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                n += 1
+                self.schirm?.brightness = start + (wert - start) * CGFloat(n) / CGFloat(schritte)
+                if n >= schritte { self.beendeBlende(auf: wert) }
             }
         }
     }
@@ -463,6 +553,7 @@ final class Webseite: UIViewController, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         geladen = true
         scanne(nil)
+        if Zentrale.shared.handy === self { Zentrale.shared.neueSeite() }
         fertig()
     }
 
@@ -500,7 +591,8 @@ final class HandySzene: UIResponder, UIWindowSceneDelegate {
     private var warWeg = false
 
     /// Auch nach dem Schliessen des Kontrollzentrums
-    func sceneDidBecomeActive(_ scene: UIScene) { Zentrale.shared.handy?.rufe("zurueck", true) }
+    func sceneDidBecomeActive(_ scene: UIScene) { Zentrale.shared.appVorn(true); Zentrale.shared.handy?.rufe("zurueck", true) }
+    func sceneWillResignActive(_ scene: UIScene) { Zentrale.shared.appVorn(false) }
     func sceneDidEnterBackground(_ scene: UIScene) { warWeg = true }
     func sceneWillEnterForeground(_ scene: UIScene) {
         if warWeg { Zentrale.shared.wiederDa() }
@@ -514,7 +606,7 @@ final class FernsehSzene: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
-        let seite = Webseite(datei: "tv.html") { Zentrale.shared.meldeFernseher(); Zentrale.shared.meldeAkku() }
+        let seite = Webseite(datei: "tv.html") { Zentrale.shared.meldeFernseher(); Zentrale.shared.meldeAkku(); Zentrale.shared.meldeWaerme() }
         let window = UIWindow(windowScene: scene)
         window.rootViewController = seite
         window.isHidden = false

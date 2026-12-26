@@ -40,6 +40,16 @@ Im Tennis-Menü wählt „Stadion / Strand“ den Platz. Der Strand hat einen sa
 - Statt Stadionrauschen läuft `audio/meer.m4a`, Jubel ist leiser, Hall und Echo sind fast aus (`publikum`, `rausche`, `ruf` in `schwung.js`).
 - Noch ein Platz: Datei wie `strand.js`, dann `setzeOrt` in `grafik.js`, `ORTE` in `spiel.js`, je eine Zeile in `menue.js` und `handy.js`.
 
+## Akku
+
+Gemessen am 26.12.2026 auf dem iPhone 14 Pro, nur der Fernseherteil im Ballwechsel: Der Grafikchip war vorher 58 % der Zeit beschäftigt, danach 31 bis 45 %, beides bei 60 Bildern/s. Den Verbrauch in Prozent pro Stunde gibt es nur ohne Ladekabel, er ist noch nicht gemessen.
+
+- **Handy dunkel:** Im Ballwechsel wird das Handy nach 4 s schwarz und auf 12 % Helligkeit gestellt (`spareStrom` in `handy.html`, `Licht` in `App.swift`). Ein kurzer Tipp, die Pause und das Menü machen es hell. Ein Spiel schaltet das mit `api.dunkel(true)` in seiner `handy.js` ein, bisher nur Tennis.
+- **Auflösung:** höchstens 1600 Bildpunkte breit. Im Stromsparmodus 1440, heiß 1280, kritisch 1120 (`BREITE` und `spare` in `grafik.js`). Swift meldet das als Nachricht `waerme` an `tv.html`, die gibt es an `spare(m)` des Spiels weiter.
+- **Sensor:** In der Pause läuft er nur mit 4 Werten pro Sekunde weiter und meldet nichts (Nachricht `sensorruht`). Ganz aus geht nicht, sonst ginge die Ausrichtung verloren. Die Schlägerhaltung geht nur bei schnellen Bewegungen 100-mal pro Sekunde zum Fernseher (`haltung` in `handy.js`).
+- **Menü:** 30 Bilder/s (`gemach` in `spiel.js`). **Videowände:** 5 Bilder/s. **Himmel im Stadion:** einmal als Bild gerechnet.
+- **Figuren:** Im Spiel und im Menü kommt ein mittleres Netz mit 40 % der Dreiecke (`figuren/mittel.js`), das feine nur in Nahaufnahmen. Nach jeder Änderung mit `formen.mjs` muss auch `node figuren/mittel.mjs` laufen.
+
 ## Zum Vergleichen
 
 Unten auf der Startseite schaltet „Beim Halten / Immer an“ um, wann der Cursor da ist. Der Schalter (`#modus` in `handy.html`) fliegt raus, sobald die Entscheidung gefallen ist.
