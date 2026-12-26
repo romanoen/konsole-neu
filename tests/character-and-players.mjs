@@ -1,0 +1,62 @@
+import { launch, wait } from './browser.mjs';
+const a = await launch('character-and-players'),
+  { touch, phone, phoneState, tvState, check, screenshot } = a;
+await a.tap('#toRoster');
+await wait(1200);
+let l = await phoneState();
+check('inviting friends opens the sheet', l.roster === 1, l);
+await screenshot('friends');
+await a.swipe(200, 300, 200, 650);
+await wait(900);
+l = await phoneState();
+check('pulling down closes it', l.roster === 0, l);
+await a.tap('#toSelf');
+await wait(1300);
+l = await phoneState();
+check('character page', l.place === -1, l);
+await screenshot('character');
+await touch.touchStart(100, 400);
+await wait(500);
+l = await phoneState();
+check('no cursor on the character page', !l.cursorOn, l);
+await touch.touchEnd();
+await wait(500);
+await phone.evaluate(() => __debug.openPart('hairstyle'));
+await wait(300);
+await a.swipe(200, 200, 200, 600);
+await wait(500);
+l = await phoneState();
+check('pulling down: first out of the selection', l.part === null && l.place === -1, l);
+await a.swipe(200, 200, 200, 600);
+await wait(900);
+l = await phoneState();
+check('pulling down: then to the games', l.place === 0, l);
+await a.tap('#mode [data-m=always]');
+await wait(1200);
+l = await phoneState();
+let v = await tvState();
+check('always on: cursor without a finger', l.cursorOn && v.visible > 0.9, [l, v]);
+await screenshot('always');
+await a.aim(-14, 0);
+await wait(900);
+l = await phoneState();
+check('always on: turning selects', l.index > 0, l);
+await a.swipe(330, 400, 90, 400);
+await wait(1300);
+const n = await phoneState();
+v = await tvState();
+check(
+  'always on: swiping works, the cursor is on the card afterwards',
+  n.index === l.index + 1 && n.cursorOn && v.hovered === n.selected,
+  [l, n, v],
+);
+await a.swipe(90, 400, 330, 400);
+await wait(900);
+await a.swipe(90, 400, 330, 400);
+await wait(1300);
+l = await phoneState();
+await touch.tap(196, 350);
+await wait(1800);
+const s = await phoneState();
+check('always on: a tap starts, cursor off', s.gameId === l.selected && !s.cursorOn && s.open === 1, [l, s]);
+await a.finish();

@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "Tennis",
+    "text": "Hol aus und zieh durch, wenn der Ring grün wird.",
+    "tags": ["1 bis 4 Spieler", "Mit Schwung"],
+    "record": {
+      "label": "Längster Ballwechsel",
+      "short": "Ballwechsel: {value}",
+      "value": {
+        "one": "{count} Schlag",
+        "other": "{count} Schläge"
+      }
+    }
+  },
+  "title": "Tennis",
+  "titleLarge": "TENNIS",
+  "you": "Du",
+  "versus": "gegen",
+  "opponent": "Gegner",
+  "computer": "Computer",
+  "yourTeam": "Dein Team",
+  "computerTeam": "Computer-Team",
+  "and": " und ",
+  "menu": {
+    "venue": "Platz",
+    "mode": "Modus",
+    "length": "Länge",
+    "play": "Spielen",
+    "rematch": "Revanche",
+    "rematchQuestion": "Revanche?",
+    "tap": "Tipp am Handy auf „{button}“.",
+    "lookAtPhone": "Schau kurz auf dein Handy",
+    "swap": "{name}, antippen zum Wechseln",
+    "calibrate": "Kalibrieren",
+    "cancel": "Abbrechen",
+    "warmUp": "Einschlagen",
+    "leftHanded": "Linkshänder",
+    "rightHanded": "Rechtshänder",
+    "soundPhone": "Treffer: Handy",
+    "soundTv": "Treffer: TV"
+  },
+  "venues": {
+    "stadium": "Stadion",
+    "beach": "Strand"
+  },
+  "modes": {
+    "1-1": "1 gegen 1",
+    "2-2": "2 gegen 2"
+  },
+  "skills": {
+    "relaxed": "Leicht",
+    "normal": "Mittel",
+    "proLevel": "Schwer"
+  },
+  "lengths": {
+    "1": "Ein Spiel",
+    "2": "Zwei Siege"
+  },
+  "hand": {
+    "question": "Mit welcher Hand spielst du?",
+    "left": "Links",
+    "right": "Rechts"
+  },
+  "score": {
+    "games": "Spiele {left} : {right}",
+    "deuce": "Einstand",
+    "advantage": "Vorteil {name}",
+    "advantageYou": "Vorteil für dich",
+    "matchPoint": "Matchball",
+    "secondServe": "Zweiter Aufschlag",
+    "pointFor": "Punkt für {name}",
+    "gameWon": "Spiel gewonnen!",
+    "gameLost": "Spiel verloren",
+    "matchWon": "Match gewonnen!",
+    "matchLost": "Match verloren",
+    "wins": {
+      "one": "{name} gewinnt!",
+      "other": "{name} gewinnen!"
+    }
+  },
+  "board": {
+    "matchPoint": "MATCHBALL",
+    "play": "BALL IM SPIEL",
+    "play1": "BALL IM",
+    "play2": "SPIEL",
+    "serve": "AUFSCHLAG",
+    "beach": "STRANDPLATZ",
+    "rocket": "RAKETE!",
+    "fireball": "FEUERBALL!",
+    "saved": "GERETTET!"
+  },
+  "banners": {
+    "go": "LOS GEHT’S",
+    "wow": "WOW",
+    "smash": "SMASH!",
+    "hop": "HOPP HOPP"
+  },
+  "call": {
+    "yourServe": "Dein Aufschlag",
+    "matchPoint": "Matchball!",
+    "doubleFault": "Doppelfehler",
+    "out": "Aus!",
+    "tooLong": "Zu lang!",
+    "net": "Netz!",
+    "wrongFooted": "Ausgespielt!",
+    "early": "Zu früh",
+    "late": "Zu spät",
+    "missed": "Verpasst",
+    "ace": "Ass!",
+    "smashed": "Weggeschmettert!",
+    "netRoller": "Netzroller!",
+    "point": "Punkt!",
+    "itCounts": "Jetzt zählt es!",
+    "shortBreak": "Kurze Pause",
+    "soon": "Gleich geht’s los",
+    "gettingReady": {
+      "one": "{names} macht sich noch bereit",
+      "other": "{names} machen sich noch bereit"
+    }
+  },
+  "shots": {
+    "serveBy": "Aufschlag",
+    "drive": "Drive",
+    "topspin": "Topspin",
+    "slice": "Slice",
+    "lob": "Lob",
+    "stopShot": "Stopp",
+    "smash": "Schmetterball"
+  },
+  "drivePhone": "Schlag",
+  "swings": {
+    "vh": "Vorhand",
+    "rh": "Rückhand",
+    "above": "Über Kopf",
+    "below": "Von unten"
+  },
+  "quality": {
+    "perfect": "Perfekt!",
+    "smashHit": "Smash!",
+    "power": "Feuerball!",
+    "powerGuest": "Powerschlag!",
+    "good": "Gut!",
+    "barely": "Knapp",
+    "poor": "Ungenau",
+    "frameHit": "Nur Rahmen"
+  },
+  "combos": {
+    "shortLong": "Kurz und lang",
+    "leftRight": "Links, rechts",
+    "wrongFoot": "Gegen den Lauf",
+    "paceChange": "Tempowechsel"
+  },
+  "comboCount": "{combo}, Kombo ×{count}",
+  "fireball": "Feuerball",
+  "power": "{percent} % Kraft",
+  "shotPower": "{shot}, {percent} % Kraft",
+  "bitEarly": "Etwas zu früh",
+  "bitLate": "Etwas zu spät",
+  "play": {
+    "swing": "Schwing!",
+    "swingText": "Hol aus und zieh mit dem ganzen Arm durch, wenn der Ring grün wird.",
+    "serveSmash": "Handy hoch, dann von oben durchziehen.",
+    "serveCalm": "Handy hoch und ganz ruhig treffen.",
+    "pointAtTv": "Zeig zum Fernseher",
+    "holdLikeGrip": "Halt das Handy unten fest wie einen Griff.",
+    "won": "Gewonnen!",
+    "lost": "Verloren"
+  },
+  "guest": {
+    "moment": "Einen Moment …",
+    "withPartner": "Mit {name}. ",
+    "withComputer": "Mit dem Computer. ",
+    "watch": "Zuschauen",
+    "noSeat": "Gerade ist kein Platz frei. Der Gastgeber kann dich noch aufstellen.",
+    "nextMatch": "Du bist beim nächsten Match dabei.",
+    "joined": "Du bist dabei",
+    "front": "Du spielst vorne",
+    "back": "Du spielst hinten",
+    "soon": "Gleich geht es los.",
+    "getReady": "Mach dich bereit",
+    "swipe": "Wisch, wenn der Ring grün wird, dahin, wohin der Ball soll.",
+    "yourBall": "Dein Ball!",
+    "swipeGreen": "Wisch, wenn der Ring grün wird",
+    "swipeTop": "Wisch, wenn der Ball ganz oben ist"
+  },
+  "calibration": {
+    "step": "Kalibrieren, {step} von {steps}",
+    "seated": "Ich spiele im Sitzen",
+    "skip": "Überspringen",
+    "done": "Passt!",
+    "good": "Gut, genau so.",
+    "onlyWrist": "Das war nur das Handgelenk.",
+    "onlyWristArm": "Das war nur das Handgelenk. Nimm den ganzen Arm.",
+    "relaxed": {
+      "title": "Vorhand, locker",
+      "text": "Weit ausholen, ganzer Arm, ruhiges Tempo."
+    },
+    "full": {
+      "title": "Vorhand, volle Kraft",
+      "text": "Genauso weit, aber so hart, wie du im Spiel schlagen willst."
+    },
+    "backhand": {
+      "text": "Jetzt von der anderen Seite, quer vor dem Körper ausholen."
+    },
+    "overhead": {
+      "text": "Handy hinter den Kopf, dann von oben nach vorne durchziehen."
+    },
+    "underarm": {
+      "text": "Arm nach hinten unten hängen lassen, dann nach vorne hochschaufeln."
+    },
+    "wrong": {
+      "wrist": "Das war nur das Handgelenk. Schwing aus der Schulter.",
+      "backswing": "Hol weiter aus, bevor du durchziehst.",
+      "notFromAbove": "Schwing von der Seite, nicht von oben.",
+      "sameSide": "Bitte immer dieselbe Seite.",
+      "fromSide": "Schwing von der Seite.",
+      "stillForehand": "Das war noch die Vorhand. Hol auf der anderen Seite aus.",
+      "higher": "Heb das Handy höher, bis über den Kopf.",
+      "lower": "Lass den Arm beim Ausholen weiter nach unten hängen."
+    }
+  },
+  "sensor": {
+    "missing": "Dieses Gerät liefert keine Bewegungsdaten.",
+    "denied": "Bewegungssensoren wurden nicht erlaubt.",
+    "silent": "Es kommen keine Bewegungsdaten an."
+  }
+}

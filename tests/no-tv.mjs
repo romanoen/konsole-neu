@@ -1,0 +1,26 @@
+import { launch, wait } from './browser.mjs';
+const a = await launch('no-tv'),
+  { phone, tv, phoneState, check, touch, screenshot } = a;
+await tv.close();
+await wait(1200);
+let l = await phoneState();
+check('TV gone: the connect sheet appears', l.connecting, l);
+await phone.evaluate(() => __debug.showConnectStep('stepList'));
+await wait(300);
+await a.swipe(200, 200, 200, 650);
+await wait(800);
+l = await phoneState();
+check('pulling down closes it', !l.connecting, l);
+await touch.touchStart(196, 350);
+await wait(500);
+l = await phoneState();
+check('no cursor without a TV', !l.cursorOn, l);
+await touch.touchEnd();
+await wait(500);
+await phone.evaluate(() => __debug.closeConnect());
+await wait(700);
+await a.tap('#toRoster');
+await wait(900);
+l = await phoneState();
+check('joining opens the scanner', l.connecting && (await phone.evaluate(() => __debug.connectStep === 'scan')), l);
+await a.finish();

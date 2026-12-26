@@ -1,0 +1,42 @@
+import { launch, wait } from './browser.mjs';
+const a = await launch('start-and-pause'),
+  { touch, phone, tv, phoneState, tvState, check, screenshot, swipe, tap } = a;
+await swipe(330, 450, 80, 450);
+await wait(700);
+await touch.tap(196, 350);
+await wait(1900);
+let l = await phoneState(),
+  v = await tvState();
+check('a tap starts the selected game', l.gameId === 'fruit' && l.open === 1 && v.running, [l, v]);
+await screenshot('running');
+await tap('.pauseButton');
+await wait(900);
+l = await phoneState();
+check('pause button', l.open === 0.5, l);
+await tap('#pause .resume');
+await wait(900);
+l = await phoneState();
+check('continue', l.open === 1, l);
+const b = await phone.evaluate(() => {
+  const r = document.querySelector('.pauseButton').getBoundingClientRect();
+  return [r.x + r.width / 2, r.y + r.height / 2, innerHeight];
+});
+check('the pause button is at the bottom', b[1] > b[2] * 0.85, b);
+await touch.touchStart(b[0], b[1]);
+await wait(800);
+await touch.touchEnd();
+await wait(500);
+l = await phoneState();
+check('a resting thumb does not pause', l.open === 1, l);
+await tap('.pauseButton');
+await wait(900);
+await swipe(196, 300, 196, 700);
+await wait(1100);
+l = await phoneState();
+check('pulling the pause down: start screen', l.open === 0 && l.selected === 'fruit', l);
+await touch.touchStart(196, 350);
+await wait(600);
+l = await phoneState();
+check('the cursor works again afterwards', l.cursorOn, l);
+await touch.touchEnd();
+await a.finish();

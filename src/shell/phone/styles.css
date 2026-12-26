@@ -1,0 +1,1043 @@
+:root {
+  --night: #0b1638;
+  --surface: #132350;
+  --navy: #0c2a54;
+  --orange: #ff7a1a;
+  --sky: #23457a;
+  --sport: 'Avenir Next Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --o: env(safe-area-inset-top);
+  --u: env(safe-area-inset-bottom);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+body {
+  background: var(--night);
+  color: #fff;
+  font:
+    17px/1.35 -apple-system,
+    system-ui,
+    sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  touch-action: none;
+}
+[hidden] {
+  display: none !important;
+}
+.handle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 12px 20px 14px;
+  font-weight: 600;
+}
+.handle i {
+  width: 46px;
+  height: 5px;
+  border-radius: 3px;
+  background: #fff;
+  opacity: 0.6;
+}
+.large {
+  min-height: 66px;
+  border-radius: 33px;
+  background: var(--orange);
+  color: var(--navy);
+  font: italic 900 32px/1 var(--sport);
+  transition: transform 0.12s;
+}
+.large:active {
+  transform: scale(0.96);
+}
+.large.secondary {
+  background: #ffffff1f;
+  color: #fff;
+}
+
+/* Start world: self and the games lie next to each other as whole pages */
+#world,
+.sheet {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  will-change: transform;
+}
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  will-change: transform;
+  visibility: hidden;
+}
+.game img,
+.game video {
+  position: absolute;
+  left: -9%;
+  top: 0;
+  width: 118%;
+  height: 76%;
+  object-fit: cover;
+  will-change: transform;
+}
+.game video {
+  opacity: 0;
+}
+.game video.shown {
+  opacity: 1;
+}
+.game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0b1638b0, #0b163800 19%, #0b163800 42%, #0b1638 74%);
+  pointer-events: none;
+}
+.game div {
+  position: absolute;
+  z-index: 1;
+  left: 26px;
+  right: 26px;
+  bottom: calc(124px + var(--u));
+  text-align: center;
+}
+.game h2 {
+  margin: 0 0 18px;
+  font: italic 900 66px/0.95 var(--sport);
+}
+.game .large {
+  width: 100%;
+}
+#topBar {
+  position: absolute;
+  z-index: 3;
+  left: 18px;
+  right: 18px;
+  top: calc(8px + var(--o));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  will-change: opacity;
+}
+#topBar > * {
+  pointer-events: auto;
+}
+#toSelf {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #5a74b5 center / cover;
+  box-shadow: 0 0 0 3px #fff;
+}
+/* For trying out: when is the cursor there? */
+#mode {
+  position: absolute;
+  z-index: 3;
+  left: 26px;
+  right: 26px;
+  bottom: calc(18px + var(--u));
+  text-align: center;
+}
+#mode p {
+  margin: 0 0 9px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#mode div {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 26px;
+  background: #ffffff1f;
+}
+#mode button {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  font-weight: 650;
+}
+#mode .isOn {
+  background: #fff;
+  color: var(--navy);
+}
+/* Welcome: which TV do we play on? */
+#connectSheet {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(56px + var(--o)) 22px calc(20px + var(--u));
+  background: linear-gradient(#27468f, var(--night) 62%);
+  transition:
+    transform 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s;
+}
+#connectSheet.closed {
+  transform: translate3d(0, 102%, 0);
+  visibility: hidden;
+  transition:
+    transform 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s 0.5s;
+}
+#connectSheet.immediately {
+  transition: none;
+}
+#connectSheet h1 {
+  margin: 0;
+  font: italic 900 54px/1 var(--sport);
+  overflow-wrap: anywhere;
+}
+#connectSheet p {
+  margin: 0;
+  color: #dbe4fa;
+  font-size: 18px;
+}
+#connectSheet > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#connectSheet .list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+#connectSheet .list button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 86px;
+  padding: 12px 18px;
+  border-radius: 26px;
+  background: #ffffff1f;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 650;
+  animation: goesIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+#connectSheet .list button:active {
+  background: #ffffff3b;
+}
+#connectSheet .list button.lastTime {
+  background: #fff;
+  color: var(--navy);
+}
+#connectSheet .list svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+#connectSheet .list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#connectSheet .list small {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 500;
+}
+@keyframes goesIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+#connectName {
+  height: 62px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--navy);
+  font: italic 900 30px/1 var(--sport);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#connectName::placeholder {
+  color: #60708f;
+}
+#connectSheet .list button.joinRound {
+  background: var(--orange);
+  color: var(--navy);
+}
+#connectSheet.dragging {
+  transition: none !important;
+  visibility: visible !important;
+}
+#connectSheet .cards {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+#connectSheet .cards button {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 24px;
+  border-radius: 34px;
+  background: #ffffff1f;
+  text-align: left;
+  transition:
+    transform 0.16s cubic-bezier(0.2, 1.7, 0.4, 1),
+    background 0.3s,
+    color 0.3s;
+}
+#connectSheet .cards button:active {
+  transform: scale(0.97);
+}
+#connectSheet .cards .front {
+  background: var(--orange);
+  color: var(--navy);
+}
+#connectSheet .cards svg {
+  width: 60px;
+  height: 60px;
+  margin-bottom: auto;
+}
+#connectSheet .cards b {
+  font: italic 900 36px/1 var(--sport);
+  overflow-wrap: anywhere;
+}
+#connectSheet .cards small {
+  font-size: 17px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+#connectSheet .arrow {
+  position: absolute;
+  right: 30px;
+  top: calc(4px + var(--o));
+  width: 34px;
+  height: 46px;
+  animation: dragging 1.5s ease-in-out infinite;
+}
+@keyframes dragging {
+  0% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+/* How it works: a small phone demonstrates the two moves in the control center, again and again */
+#connectSheet .stepList h1,
+#connectSheet .scan h1 {
+  font-size: 46px;
+  padding-right: 50px;
+}
+#connectSheet .demo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+#connectSheet .sentence {
+  font-size: 20px;
+  line-height: 1.4;
+  color: #fff;
+  font-weight: 600;
+}
+#connectSheet .sentence svg {
+  width: 26px;
+  height: 26px;
+  vertical-align: -6px;
+}
+#connectSheet .sentence.nudge {
+  animation: jolt 0.4s;
+}
+.demo .controlCenter,
+.demo .choiceList,
+.demo .finger {
+  transform-box: view-box;
+}
+.demo .controlCenter {
+  animation: f-center 5.2s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+.demo .choiceList {
+  animation: f-list 5.2s cubic-bezier(0.2, 0.9, 0.3, 1) infinite;
+  transform-origin: 56px 148px;
+}
+.demo .finger {
+  animation: f-finger 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.demo .key {
+  animation: f-key 5.2s infinite;
+}
+.demo .row {
+  animation: f-row 5.2s infinite;
+}
+@keyframes f-center {
+  0%,
+  10% {
+    transform: translateY(-262px);
+  }
+  30%,
+  94% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes f-finger {
+  0% {
+    transform: translate(176px, 14px);
+    opacity: 0;
+  }
+  8% {
+    transform: translate(176px, 14px);
+    opacity: 1;
+  }
+  28% {
+    transform: translate(176px, 170px);
+  }
+  42% {
+    transform: translate(60px, 128px) scale(1);
+  }
+  46% {
+    transform: translate(60px, 128px) scale(0.7);
+  }
+  50% {
+    transform: translate(60px, 128px) scale(1);
+  }
+  66% {
+    transform: translate(158px, 194px) scale(1);
+  }
+  70% {
+    transform: translate(158px, 194px) scale(0.7);
+  }
+  74%,
+  88% {
+    transform: translate(158px, 194px) scale(1);
+    opacity: 1;
+  }
+  94%,
+  100% {
+    transform: translate(158px, 194px);
+    opacity: 0;
+  }
+}
+@keyframes f-sign {
+  0%,
+  45% {
+    stroke: #fff;
+  }
+  48%,
+  100% {
+    stroke: #0b1638;
+  }
+}
+.demo .sign {
+  animation: f-sign 5.2s infinite;
+}
+@keyframes f-key {
+  0%,
+  45% {
+    fill: #ffffff38;
+  }
+  48%,
+  100% {
+    fill: #fff;
+  }
+}
+@keyframes f-list {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  57%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes f-row {
+  0%,
+  70% {
+    fill: #ffffff24;
+  }
+  73%,
+  100% {
+    fill: #23884f;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo * {
+    animation: none !important;
+  }
+  .demo .finger {
+    transform: translate(158px, 194px);
+  }
+  #connectSheet .arrow {
+    animation: none;
+  }
+}
+/* Scanning: the app puts the camera picture exactly into this window */
+#connectSheet .viewfinder {
+  flex: 1;
+  min-height: 120px;
+  position: relative;
+  border-radius: 34px;
+  background: #0008;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+}
+#connectSheet .viewfinder p {
+  font-size: 18px;
+}
+#connectSheet .viewfinder .minor {
+  padding: 0 22px;
+  margin-top: 14px;
+}
+#connectSheet .list.shortTap {
+  flex: none;
+  margin: 0;
+  max-height: 190px;
+}
+#connectSheet .list.shortTap:empty {
+  display: none;
+}
+#connectSheet .here {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#connectSheet .here svg {
+  width: 110px;
+  height: 110px;
+}
+#connectSheet .minor {
+  flex: none;
+}
+#tv {
+  position: absolute;
+  z-index: 4;
+  left: 14px;
+  right: 14px;
+  bottom: calc(14px + var(--u));
+  padding: 16px 20px;
+  border-radius: 26px;
+  background: #132350f2;
+}
+#tv {
+  min-height: 66px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.jolt {
+  animation: jolt 0.35s;
+}
+@keyframes jolt {
+  25% {
+    translate: -9px 0;
+  }
+  55% {
+    translate: 7px 0;
+  }
+  80% {
+    translate: -3px 0;
+  }
+}
+
+/* Self: the figure on top (only without a TV), below it what can be changed */
+#self {
+  background: linear-gradient(#27468f, var(--night) 60%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(16px + var(--o)) 20px calc(20px + var(--u));
+}
+#self header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+#self h2 {
+  flex: 1;
+  margin: 0;
+  font: italic 900 40px/1 var(--sport);
+}
+#myName {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 3px solid #ffffff4d;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font: italic 900 36px/1 var(--sport);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#myName:focus {
+  border-color: var(--orange);
+}
+#myName::placeholder {
+  color: #c3cfec;
+}
+.roundish {
+  flex: none;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: #ffffff26;
+  font-weight: 650;
+}
+.roundish svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 0 -5px;
+}
+#finished {
+  background: #fff;
+  color: var(--navy);
+}
+#selfImage {
+  display: block;
+  width: 100%;
+  height: 34%;
+  flex: none;
+}
+#partList,
+#choice {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 12px;
+}
+#partList {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+}
+#partList button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: #ffffff1a;
+  font-weight: 650;
+  font-size: 18px;
+  text-align: left;
+  min-width: 0;
+}
+#partList button:active {
+  background: #ffffff33;
+}
+.picture {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: #5a74b5 center / cover;
+}
+.picture.point {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+#choice {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(0, 1fr);
+}
+#choice button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border-radius: 26px;
+  background: #ffffff1a;
+  transition:
+    transform 0.16s cubic-bezier(0.2, 1.7, 0.4, 1),
+    background 0.15s;
+}
+#choice button:active {
+  transform: scale(0.94);
+}
+#choice .isOn {
+  background: #fff;
+}
+#choice img {
+  height: 100%;
+  max-height: 150px;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  min-height: 0;
+}
+#choice i {
+  width: min(74px, 60%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px #0003,
+    0 0 0 4px #fff6;
+}
+
+/* Sheets: round, pause, running game. They lie on top of each other and can be pulled away downwards. */
+/* Joining: the QR code is on the TV, the round is here */
+#roster {
+  background: linear-gradient(#27468f, var(--surface));
+  padding: calc(4px + var(--o)) 22px calc(20px + var(--u));
+  gap: 16px;
+}
+#roster h2 {
+  margin: 0;
+  font: italic 900 46px/1 var(--sport);
+}
+#roster p {
+  margin: 0;
+  color: #dbe4fa;
+}
+#roster ul {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#roster li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 82px;
+  padding: 10px 14px;
+  border-radius: 26px;
+  background: #ffffff1a;
+  font: italic 900 29px/1 var(--sport);
+}
+#roster li.freeSpot {
+  background: none;
+  border: 2px dashed #ffffff5c;
+  color: #dbe4fa;
+  font:
+    600 17px/1.3 -apple-system,
+    system-ui,
+    sans-serif;
+}
+#roster li i {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #5a74b5 center / cover;
+  box-shadow: 0 0 0 4px var(--f);
+}
+#roster li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#roster li.gone {
+  opacity: 0.5;
+}
+#roster li button {
+  flex: none;
+  min-width: 48px;
+  height: 48px;
+  font:
+    400 30px/1 -apple-system,
+    sans-serif;
+}
+#toRoster {
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 25px;
+  background: #0b1638b8;
+  font-weight: 650;
+}
+.sheet {
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(4px + var(--o)) 16px calc(18px + var(--u));
+  background: var(--night);
+  border-radius: 38px 38px 0 0;
+}
+.homeHint {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #c9d5f7;
+}
+.homeHint svg {
+  width: 20px;
+  height: 12px;
+}
+.inMenu .homeHint {
+  order: -1;
+  margin-top: 8px;
+}
+.bar {
+  flex: none;
+  display: flex;
+  gap: 10px;
+}
+.bar button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  height: 64px;
+  border-radius: 32px;
+  background: #ffffff26;
+  font-size: 19px;
+  font-weight: 650;
+}
+.bar button:active {
+  background: #ffffff40;
+}
+.pauseButton svg {
+  width: 16px;
+  height: 18px;
+}
+.inMenu .bar {
+  display: none;
+} /* at the bottom, where the thumb reaches */
+.minor {
+  min-height: 54px;
+  border-radius: 20px;
+  background: #ffffff1f;
+  font-weight: 600;
+}
+.minor:active {
+  background: #ffffff3b;
+}
+/* Recenter: a viewfinder across the whole width. When tapped its corners contract around the dot, on the TV they do the same around the pointer. */
+.recenterButton {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: clamp(82px, 12.5vh, 106px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 650;
+}
+.recenterButton em {
+  position: absolute;
+  inset: 0;
+}
+.recenterButton i {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 4px solid #fff;
+}
+.recenterButton i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: 4px 0 0 4px;
+  border-top-left-radius: 13px;
+}
+.recenterButton i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: 4px 4px 0 0;
+  border-top-right-radius: 13px;
+}
+.recenterButton i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 4px 4px 0;
+  border-bottom-right-radius: 13px;
+}
+.recenterButton i:nth-child(4) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 4px 4px;
+  border-bottom-left-radius: 13px;
+}
+.recenterButton b {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 0 4px #fff;
+  margin-top: 4px;
+}
+.recenterButton em {
+  transition: inset 0.16s;
+}
+.recenterButton:active em {
+  inset: 7px 12px;
+}
+.recenterButton.confirmed em {
+  animation: confirmed 0.52s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.recenterButton.confirmed b {
+  animation: snapB 0.52s;
+}
+@keyframes confirmed {
+  40%,
+  58% {
+    inset: 0 calc(50% - 74px);
+  }
+}
+@keyframes snapB {
+  45% {
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recenterButton.confirmed em,
+  .recenterButton.confirmed b {
+    animation: none;
+  }
+}
+#pause {
+  background: var(--surface);
+  justify-content: flex-end;
+  padding: 0 22px calc(34px + var(--u));
+  gap: 14px;
+}
+#pause h2 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  text-align: center;
+  font: italic 900 60px/1 var(--sport);
+}
+#pause small {
+  display: block;
+  margin-top: 10px;
+  font:
+    600 18px/1.3 -apple-system,
+    system-ui,
+    sans-serif;
+  color: #cdd8f2;
+}
+#pause .resume {
+  min-height: 104px;
+  border-radius: 40px;
+  font-size: 44px;
+}
+#playing {
+  background: var(--navy);
+  transition: background 0.5s;
+}
+#playing.darkness {
+  background: #000;
+}
+#points {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  font: italic 900 150px/1 var(--sport);
+  font-variant-numeric: tabular-nums;
+}
+#points small {
+  font:
+    600 18px/1.4 -apple-system,
+    system-ui,
+    sans-serif;
+  max-width: 17em;
+}
+#hearts {
+  display: flex;
+  gap: 12px;
+}
+#hearts svg {
+  width: 46px;
+  height: 42px;
+  fill: #ff4b5c;
+}
+#hearts .gone {
+  fill: #ffffff2b;
+}
+#panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#again {
+  min-height: 38%;
+  border-radius: 34px;
+  background: var(--orange);
+  color: var(--navy);
+  font: italic 900 50px/1.02 var(--sport);
+}
+#again:active {
+  background: #ffa566;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jolt {
+    animation: none;
+  }
+}

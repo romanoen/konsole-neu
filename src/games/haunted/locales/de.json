@@ -1,0 +1,98 @@
+{
+  "info": {
+    "name": "Spuk",
+    "text": "Ihr seid die Geister. Vertreibt die Einbrecher aus eurer Villa.",
+    "tags": ["1 bis 4 Spieler", "Laut und mit Blitzen"],
+    "record": {
+      "label": "Vertrieben",
+      "short": "Vertrieben: {value}",
+      "value": "{count} Einbrecher"
+    }
+  },
+  "title": "Spuk",
+  "waking": "Das Haus erwacht …",
+  "broken": "Das Haus lässt sich gerade nicht öffnen.",
+  "warning": "Mit Gewitterblitzen und lauten Schreckmomenten.",
+  "intro1": "Diese Villa gehört euch. Seit hundert Jahren.",
+  "intro2": "Gleich kommt jemand, der sie ausrauben will.",
+  "and": " und ",
+  "lobby": {
+    "together": "Probiert eure Hände aus. Wenn alle gleichzeitig den Daumen halten, geht die Tür auf.",
+    "alone": "Probier deine Hand aus. Halte dann den Daumen auf dem Handy gedrückt, und die Tür geht auf.",
+    "allPowers": "ein Geist mit allen Kräften"
+  },
+  "roles": {
+    "all": {
+      "name": "Alle Kräfte",
+      "hold": "Pack alles, dreh am Licht, flüstere, beweg die Puppe. Handy ans Ohr: Du hörst, wovor sie Angst haben.",
+      "drag": "Pack alles, dreh am Licht, flüstere, beweg die Puppe. Beim Belauschen: Du hörst, wovor sie Angst haben."
+    },
+    "poltergeist": {
+      "name": "Poltergeist",
+      "hold": "Du hebst auch schwere Möbel allein. Der Kronleuchter hängt an einer alten Kette.",
+      "drag": "Du hebst auch schwere Möbel allein. Der Kronleuchter hängt an einer alten Kette."
+    },
+    "shadowOf": {
+      "name": "Schatten",
+      "hold": "Halte den Daumen auf ein Licht und dreh das Handgelenk. Tipp auf einen Eindringling, und seine Taschenlampe stirbt.",
+      "drag": "Pack ein Licht und dreh das Handgelenk. Tipp auf einen Eindringling, und seine Taschenlampe stirbt."
+    },
+    "voice": {
+      "name": "Flüsterer",
+      "hold": "Halte den Daumen auf einen Eindringling. Er wird dich hören.",
+      "drag": "Pack einen Eindringling. Er wird dich hören."
+    },
+    "puppet": {
+      "name": "Puppenspieler",
+      "hold": "Halte den Daumen auf die Puppe oder das Gemälde und beweg die Hand.",
+      "drag": "Pack die Puppe oder das Gemälde und beweg die Hand."
+    }
+  },
+  "listen": {
+    "hold": "Handy ans Ohr: Du hörst eine ihrer Ängste.",
+    "drag": "Beim Belauschen: Du hörst eine ihrer Ängste."
+  },
+  "dragHint": "Schieb hier den Finger, dann bewegt sich deine Hand.",
+  "seat": {
+    "question": "Wo sitzt du vor dem Fernseher?",
+    "left": "Links",
+    "centre": "Mitte",
+    "right": "Rechts"
+  },
+  "buttons": {
+    "turnLeft": "Drehen ↺",
+    "turnRight": "Drehen ↻",
+    "grab": "Packen",
+    "listen": "Gedanken belauschen"
+  },
+  "thought": "„{text}“",
+  "scares": {
+    "puppet": "die Puppe",
+    "picture": "das Gemälde",
+    "voice": "ein Flüstern",
+    "darkness": "die Dunkelheit",
+    "crash": "ein Krachen",
+    "bang": "die Tür",
+    "movable": "schwebende Möbel",
+    "hit": "ein Treffer",
+    "sightOf": "die Frau im Flur"
+  },
+  "fears": {
+    "puppet": "Puppen",
+    "picture": "das Gemälde",
+    "voice": "Stimmen",
+    "darkness": "die Dunkelheit"
+  },
+  "end": {
+    "bothGone": "Beide sind weg.",
+    "gone": "{name} ist weg.",
+    "oneEscaped": "Einer kam davon.",
+    "safeEmpty": "Der Tresor ist leer.",
+    "quietAfter": "Nach {time} Minuten war es wieder still.",
+    "notScared": "Sie hatten nicht genug Angst.",
+    "biggestScare": "Größter Schreck: {scare}.",
+    "biggestScareBy": "Größter Schreck: {scare}, von {name}.",
+    "fearsMost": "{name} fürchtet vor allem {fear}.",
+    "nextNight": "Alle Daumen halten für die nächste Nacht."
+  }
+}

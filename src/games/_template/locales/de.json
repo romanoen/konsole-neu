@@ -1,0 +1,16 @@
+{
+  "info": {
+    "name": "Neues Spiel",
+    "text": "Zeig auf die Punkte, bevor die Zeit um ist.",
+    "tags": ["1 bis 4 Spieler"],
+    "record": {
+      "label": "Rekord",
+      "short": "{value}",
+      "value": { "one": "{count} Punkt", "other": "{count} Punkte" }
+    }
+  },
+  "score": { "one": "{count} Punkt", "other": "{count} Punkte" },
+  "over": "Vorbei!",
+  "again": "Nochmal",
+  "aim": "Zeig mit dem Handy auf die Punkte"
+}

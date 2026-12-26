@@ -1,0 +1,32 @@
+{
+  "info": {
+    "name": "Obstsalat",
+    "text": "Zerschneide alles, was fliegt. Nur nicht die Bomben.",
+    "tags": ["1 bis 4 Spieler", "Mit Schwung"],
+    "record": {
+      "label": "Rekord",
+      "short": "{value}",
+      "value": {
+        "one": "{count} Punkt",
+        "other": "{count} Punkte"
+      }
+    }
+  },
+  "start": "Schneide die Melone<small>Schwing das Handy wie ein Schwert. Halt es gut fest!</small>",
+  "startTogether": "Wer schneidet mehr?<small>Schneidet die Melone, dann geht es los</small>",
+  "again": "Nochmal?<small>Schneide die Melone</small>",
+  "go": "Los!",
+  "best": "Rekord {points}",
+  "newRecord": "Neuer Rekord!",
+  "over": "Vorbei!",
+  "draw": "Unentschieden!",
+  "wins": "{name} gewinnt!",
+  "points": {
+    "one": "{count} Punkt",
+    "other": "{count} Punkte"
+  },
+  "bomb": "Bumm!",
+  "bombLoss": "{name}: 3 Punkte weg",
+  "combo": "{count}er-Kombo!",
+  "comboExtra": "+{count} extra"
+}

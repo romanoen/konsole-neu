@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "Poker",
+    "text": "Dein Blatt siehst nur du. Lotte, Kurt und Mina warten schon.",
+    "tags": ["1 bis 4 Spieler", "Ruhig"],
+    "record": {
+      "label": "Gewonnen",
+      "short": "Gewonnen: {value}",
+      "value": {
+        "one": "{count} Runde",
+        "other": "{count} Runden"
+      }
+    }
+  },
+  "you": "Du",
+  "host": "Der Gastgeber",
+  "newHand": "Neue Hand",
+  "newRound": "Neue Runde",
+  "startsSoon": "Gleich geht es los",
+  "othersTurn": "Die anderen sind dran",
+  "yourTurn": "Du bist dran. Topf {pot}, deine Chips {chips}",
+  "handInfo": "Hand {number}, Einsätze {small} / {big}",
+  "potAmount": "Topf {amount}",
+  "allInAmount": "All-in: {amount}",
+  "chips": "{amount} Chips",
+  "folded": "Du bist ausgestiegen.",
+  "out": "Du bist raus. Schau zu, wer gewinnt.",
+  "beatAll": "Du hast alle besiegt!",
+  "noChips": "Du hast keine Chips mehr",
+  "buttons": {
+    "fold": "Passen",
+    "call": "Mitgehen",
+    "check": "Schieben",
+    "allIn": "All-in",
+    "raise": "Erhöhen",
+    "back": "Zurück",
+    "bet": "Setzen",
+    "again": "Nochmal spielen",
+    "stake": "Einsatz",
+    "halfPot": "½ Topf",
+    "pot": "Topf",
+    "everything": "Alles"
+  },
+  "says": {
+    "folds": "Passe",
+    "checks": "Schiebe",
+    "calls": "Gehe mit",
+    "raises": "Erhöhe auf {amount}",
+    "allIn": "All-in!",
+    "out": "Ich bin raus!"
+  },
+  "win": {
+    "shared": "Geteilter Topf",
+    "you": "Du gewinnst!",
+    "name": "{name} gewinnt",
+    "hand": "{name} gewinnt diese Hand.",
+    "yours": "Gewonnen: {amount} Chips",
+    "table": "Du räumst den Tisch ab!",
+    "allYours": "Alle Chips gehören dir",
+    "youAreOut": "Du bist raus",
+    "bank": "Die Bank gewinnt",
+    "nameTable": "{name} räumt den Tisch ab!",
+    "again": "Nochmal?"
+  },
+  "hands": {
+    "highCard": "Höchste Karte: {card}",
+    "pair": "Paar {cards}",
+    "twoPairs": "Zwei Paare: {cards} und {others}",
+    "threeOfAKind": "Drilling {cards}",
+    "straight": "Straße bis {card}",
+    "flush": "Flush bis {card}",
+    "fullHouse": "Full House: {cards} und {others}",
+    "fourOfAKind": "Vierling {cards}",
+    "straightFlush": "Straight Flush bis {card}",
+    "royalFlush": "Royal Flush"
+  },
+  "ranks": {
+    "one": ["Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn", "Bube", "Dame", "König", "Ass"],
+    "many": [
+      "Zweier",
+      "Dreier",
+      "Vierer",
+      "Fünfer",
+      "Sechser",
+      "Siebener",
+      "Achter",
+      "Neuner",
+      "Zehner",
+      "Buben",
+      "Damen",
+      "Könige",
+      "Asse"
+    ]
+  }
+}

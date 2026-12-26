@@ -1,0 +1,28 @@
+{
+  "name": "phone-console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A game console: the phone is the controller, the TV shows the game via AirPlay.",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:debug": "node tools/build.mjs --debug --out .debug-build",
+    "watch": "node tools/build.mjs --watch",
+    "dev": "tools/dev-server/start.sh",
+    "new-game": "node tools/create-game.mjs",
+    "check": "node tools/check.mjs && node src/games/poker/tools/check-rules.mjs",
+    "test": "npm run build:debug && node tests/run.mjs",
+    "format": "prettier --write \"src/**/*.{js,css,mjs,json}\" \"tools/**/*.mjs\" \"tests/**/*.mjs\""
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.26.0",
+    "esbuild": "0.25.0",
+    "prettier": "^3.4.0",
+    "puppeteer-core": "^24.0.0"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": true,
+    "trailingComma": "all"
+  }
+}

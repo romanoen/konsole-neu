@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title data-t="title.guest"></title>
+<!-- styles -->
+</head>
+<body>
+<section id="start"><h1 data-t="party.joinGame"></h1><canvas class="figure" id="figure"></canvas><button class="secondary" id="diceButton" data-t="guest.otherFigure"></button><input id="name" maxlength="12" data-t-placeholder="guest.yourName" data-t-aria-label="guest.yourName" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="large" id="joinButton" data-t="guest.join"></button><button class="secondary" id="inapp" hidden data-t="guest.haveApp"></button></section>
+<section id="waiting" hidden><h1></h1><canvas class="figure" id="figure2"></canvas><p></p><button class="secondary" id="changeSelf" data-t="guest.change"></button><button class="secondary leave" hidden data-t="guest.leaveParty"></button></section>
+<section id="game" hidden><div id="self"><i></i><span></span><button class="leave" hidden data-t="guest.leave"></button></div><div id="num" hidden></div><div id="surface" hidden><canvas></canvas><p data-t="cursor.surface"></p></div><div id="sword" hidden><h1 data-t="game.swing"></h1><p data-t="common.holdAndSwing"></p></div><div id="panel" hidden></div><button class="recenterButton" id="centre" hidden><em><i></i><i></i><i></i><i></i></em><b></b><span data-t="cursor.recenter"></span></button></section>
+<section id="halted" hidden><h1 data-t="pause.short"></h1><p data-t="pause.goesOnHere"></p></section>
+<!-- script -->
+</body>
+</html>
