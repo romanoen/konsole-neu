@@ -1,0 +1,1 @@
+{ "compilerOptions": { "baseUrl": ".", "paths": { "three": ["lib/three/three.module.js"], "three/addons/*": ["lib/three/addons/*"] } } }
