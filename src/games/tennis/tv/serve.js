@@ -3,10 +3,10 @@ import { t } from '@console/i18n';
 import { ball, burst, clamp, dust, groundEmbers, impact, lerp, movable, netHit, setTrail } from './graphics.js';
 import { LINE } from './shot.js';
 import { claps, sounds } from './atmosphere.js';
-import { FAR_TEAM, NEAR_TEAM, duel, everyone, human, receiver } from './players.js';
+import { FAR_TEAM, NEAR_TEAM, duel, everyone, human, humans, receiver } from './players.js';
 import { callTurn, markAsHit, movePlayer, poses, runUp } from './movement.js';
 import { markGround } from './cue.js';
-import { director, game, tempo } from './state.js';
+import { EARLY, director, game, tempo } from './state.js';
 import { giveTime, makeNetted, makeShot } from './flight.js';
 import { drawScore, matchPoint, showCall, tag, tempoShown, toPhone } from './hud.js';
 import { foeShoots } from './opponent.js';
@@ -17,7 +17,10 @@ import { venue } from './camera.js';
 export function serve() {
   Object.assign(game, { hovers: null, rally: 0, queued: null, tried: null, state: 'play', slow: 1, serve: null });
   const warm = game.warm < game.warmUpHits;
-  const ballIn = director.start(game.pts[0] - game.pts[1], game.level.foe * (FAR_TEAM.length > 1 ? 0.86 : 1));
+  const ballIn = director.start(
+    game.pts[0] - game.pts[1],
+    game.level.foe * (FAR_TEAM.length > 1 ? (FAR_TEAM.formation ? 0.93 : 0.86) : 1),
+  );
   for (const p of everyone) {
     p.act = null;
     p.mood = null;
@@ -47,6 +50,8 @@ export function serve() {
     const p = serveUp[((game.gamesWon[0] + game.gamesWon[1]) >> 1) % serveUp.length];
     if (serveUp.length > 1) for (const q of serveUp) q.homeX = q === p ? ownSide : -ownSide;
     const r = returnTeam.find((q) => q.homeX === -ownSide) || returnTeam[0];
+    // The server and the one who returns stay at the back, the others go to the net
+    for (const team of [serveUp, returnTeam]) if (team.formation) for (const q of team) q.front = q !== p && q !== r;
     if (receiving) {
       game.foe = p;
       game.me = r;
@@ -70,6 +75,8 @@ export function serve() {
 // Your own serve: you hold the ball until you raise the phone. Then it flies up, and hit at the highest point
 // it becomes a rocket. A failed attempt costs nothing, then you hold it again.
 const TOSS_TIME = 0.92;
+export const CATCH_AFTER = 0.42; // the ball comes down again and is caught this many seconds after the top
+const RAISED = 0.3; // so far up the phone has to point
 export const IN_HAND_TIME = 0.36;
 export const RELEASE_AT = 1.98; // rises this long, stays in the hand this long of it, and is released there
 // Who stands where for the serve?
@@ -77,7 +84,7 @@ export function servePosition(p) {
   const { p: serveUp, r, d, ownSide } = game.serve;
   if (p === serveUp) return [ownSide * 1.05, 12.25 * d];
   if (p === r) return [-ownSide * 3.2, -12 * d];
-  return p.near === serveUp.near ? [-ownSide * 2.4, 5 * d] : [ownSide * 2.4, -8 * d];
+  return p.near === serveUp.near ? [-ownSide * 2.4, 5 * d] : [ownSide * 2.4, -(p.front ? 6 : 8) * d];
 }
 export function holdBall(p, again = false) {
   const d = p.near ? 1 : -1,
@@ -136,7 +143,7 @@ export function holdToss(s, dt) {
   }
   if (matchPoint() && game.state === 'play' && performance.now() - (s.heart || 0) > 880) {
     s.heart = performance.now();
-    for (const q of everyone) sense(q, 'heart', 1, 0, false);
+    for (const q of humans()) sense(q, 'heart', 1, 0, false);
   } // bounce twice, like everybody does
   // The hand pushes the ball down, waits and catches it again. When the ball is in the hand it really sticks to it.
   const y = !bounces
@@ -163,13 +170,14 @@ export function holdToss(s, dt) {
     }
     s.start = ball.position.y;
   }
-  s.upright = h && h.dir.y > 0.45 ? s.upright + dt : 0;
+  s.upright = h && h.dir.y > RAISED ? s.upright + dt : 0;
   const cpu = !human(p);
   if (
     !here ||
-    t < 0.5 ||
-    (cpu ? tauT < 2 * BOUNCE_TIME + 0.3 : s.upright < 0.1 && t < (h ? game.patience : 2.3)) ||
-    (bounces && f > 0.04)
+    t < 0.3 ||
+    (cpu
+      ? tauT < 2 * BOUNCE_TIME + 0.3 || (bounces && f > 0.04)
+      : (s.upright < 0.05 && !s.swung && t < (h ? game.patience : 2.3)) || free)
   )
     return;
   const w = makeShot(ball.position.clone(), p.g.position.x + 0.3 * d, d, 'toss', {
@@ -186,6 +194,8 @@ export function holdToss(s, dt) {
   p.act = { kind: 'serve', dir: 1, lead: 1.15, tail: 0.9, T: w.tHit, done: null };
   p.side = 1;
   w.pressure = s.pressure;
+  // Swung while the ball was still in the hand: that is enough, it is hit at the top. A better timed swing replaces it.
+  if (s.swung) game.queued = { ...s.swung, start: game.T, dt: -EARLY, raw: -EARLY };
   sounds.toss();
   sense(p, 'toss', 1, 0, false);
 }

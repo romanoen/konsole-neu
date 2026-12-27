@@ -9,9 +9,9 @@
 
 // reaction: every ball leaves you at least this many real seconds, after subtracting the delay of the TV (see giveTime)
 export const LEVELS = {
-  relaxed: { win: 1.5, foe: 0.8, reaction: 0.86 },
-  normal: { win: 1.1, foe: 0.97, reaction: 0.76 },
-  proLevel: { win: 0.8, foe: 1.1, reaction: 0.66 },
+  relaxed: { win: 1.5, foe: 0.8, reaction: 1.05 },
+  normal: { win: 1.1, foe: 0.97, reaction: 0.95 },
+  proLevel: { win: 0.8, foe: 1.1, reaction: 0.85 },
 };
 export const FREE = 0.07,
   LIMIT = 0.25;
@@ -78,6 +78,14 @@ export const MINE = {
   }),
 };
 
+// Shortest flight of your ball from racket to racket in real seconds, see giveTime in flight.js
+export function flightTime({ type, power = 0.5, air, hot }) {
+  if (type === 'smash') return 1;
+  if (type === 'serveBy') return hot ? 1.3 : 1.45;
+  if (air) return 0.7;
+  return 1.45 - 0.3 * power;
+}
+
 // In the green ring only your swing steers. Only outside of it does the ball drift: too early across, too late outwards.
 // in:   type, power 0..1, wrist (only flicked), dt seconds (< 0 too early), aim -1..1 (right is positive),
 //        side 1/-1 (which side the ball is on), high, volley, fire, win
@@ -97,27 +105,23 @@ export function playerShot({
   toss = null,
   combo = 0,
 }) {
-  // Serve: toss = { target: 1 right, -1 left service box, attempt }. Hit at the very top it becomes a rocket, far
-  // off it is a fault: too early it flies long, too late into the net. The second attempt is safer and softer.
+  // Serve: toss = { target: 1 right, -1 left service box, attempt }. Hit at the very top it becomes a rocket. Further off it
+  // gets slower, but it always lands in the box. The second attempt is softer.
   if (toss) {
-    const two = toss.attempt === 2,
-      gone = Math.abs(dt),
-      precise = gone < 0.055 * win,
-      ok = (two ? 0.24 : 0.17) * win,
-      out = gone > ok;
+    const gone = Math.abs(dt),
+      precise = gone < 0.08 * win;
     const p = precise
-        ? Math.max(0.85, Math.min(1, power + 0.35))
-        : Math.min(two ? 0.5 : 0.62, Math.max(0.2, power)) * (1 - 0.4 * Math.min(1, (gone - 0.055 * win) / 0.25)),
-      c = MINE.serveBy(p);
-    if (out && dt < 0) c.land = LINE.t + 0.45 + Math.min(1.1, (gone - ok) * 7);
+      ? Math.max(0.85, Math.min(1, power + 0.35))
+      : Math.min(toss.attempt === 2 ? 0.5 : 0.62, Math.max(0.2, power)) *
+        (1 - 0.4 * Math.min(1, (gone - 0.08 * win) / 0.25));
     return {
       look: 'serveBy',
       x: toss.target * 2.1 + aim * 1.55,
-      c,
+      c: MINE.serveBy(p),
       power: p,
       raw: p,
-      err: out ? 0.8 : 0,
-      fault: !out ? null : dt < 0 ? 'lang' : 'netTouch',
+      err: 0,
+      fault: null,
       roller: false,
       line: false,
       side,

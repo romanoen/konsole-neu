@@ -2,14 +2,24 @@
 import { t } from '@console/i18n';
 import { ball, clamp, dust, lerp, netHit } from './graphics.js';
 import { sounds } from './atmosphere.js';
-import { PLAYER_Z, duel, everyone, human, receiver } from './players.js';
+import { FAR_TEAM, FRONT_Z, NEAR_TEAM, PLAYER_Z, atBaseline, duel, everyone, human, receiver } from './players.js';
 import { HEAVY_LEGS, RETURN_PACE, markAsHit, movePlayer, poses, turnSide } from './movement.js';
 import { markGround } from './cue.js';
 import { LATE, PULLS, director, game, timingWindow } from './state.js';
 import { ballAt } from './flight.js';
 import { showCall, toPhone } from './hud.js';
-import { IN_HAND_TIME, cpuServe, holdBall, holdToss, impactAt, scorch, serveFault, servePosition } from './serve.js';
-import { foeShoots, partnerShot } from './opponent.js';
+import {
+  CATCH_AFTER,
+  IN_HAND_TIME,
+  cpuServe,
+  holdBall,
+  holdToss,
+  impactAt,
+  scorch,
+  serveFault,
+  servePosition,
+} from './serve.js';
+import { foeShoots } from './opponent.js';
 import { endPoint } from './points.js';
 import { WHY, compensation, playShot, sense, strike } from './swing.js';
 import { venue } from './camera.js';
@@ -17,10 +27,21 @@ import { figureLooks } from './menu-control.js';
 
 // What was the reason? Short and always understandable.
 
+// Doubles with one figure at the net: where do they stand while the ball is on the other side?
+function formationSpot(p, s) {
+  const z = p.near ? 1 : -1;
+  if (p.front) return [p.homeX * 2.1 + clamp(s.end.x, -5, 5) * 0.12, z * FRONT_Z];
+  return [p.homeX * 0.9 + s.end.x * 0.12, z * (duel() ? 11.4 : p.near ? director.myDepth : -director.foeDepth)];
+}
+const inFormation = (p) => (p.near ? NEAR_TEAM : FAR_TEAM).formation;
 // Everybody who is not at the ball holds their side
 function updateContact(s, dt) {
   for (const p of everyone) {
     if (p === game.me || p === game.foe) continue;
+    if (inFormation(p)) {
+      movePlayer(p, ...formationSpot(p, s), 0.9, dt, RETURN_PACE);
+      continue;
+    }
     const depth = duel() ? 11.4 : p.near ? director.myDepth : human(p) ? 11.4 : -director.foeDepth;
     movePlayer(p, p.homeX * PLAYER_Z + s.end.x * 0.1, (p.near ? 1 : -1) * depth, 0.9, dt, RETURN_PACE);
   }
@@ -93,7 +114,7 @@ export function step(dt) {
     }
     if (q) {
       if (left <= 0 && (q.shape || game.T - q.start > (PULLS + 0.06) * game.rate)) strike();
-    } else if (left < -0.42 * game.rate) holdBall(p, true);
+    } else if (left < -CATCH_AFTER * game.rate) holdBall(p, true);
     return;
   }
   ball.position.copy(ballAt(s, game.T));
@@ -162,18 +183,18 @@ export function step(dt) {
     else
       movePlayer(game.me, s.end.x - game.me.side * s.gap, s.end.z + (s.type === 'high' ? 0.5 : 0.75), left - 0.08, dt);
     const h = game.foe.homeX ? game.foe.homeX * PLAYER_Z : null;
-    movePlayer(
-      game.foe,
-      director.foeStays ? s.end.x * 0.35 : (h ?? s.recover),
-      director.foeStays ? -3.9 : game.foe.player ? -11.4 : director.foeDepth + s.shift0,
-      director.foeStays ? 0.75 : 0.9,
-      dt,
-      RETURN_PACE,
-    );
+    if (inFormation(game.foe)) movePlayer(game.foe, ...formationSpot(game.foe, s), 0.9, dt, RETURN_PACE);
+    else
+      movePlayer(
+        game.foe,
+        director.foeStays ? s.end.x * 0.35 : (h ?? s.recover),
+        director.foeStays ? -3.9 : game.foe.player ? -11.4 : director.foeDepth + s.shift0,
+        director.foeStays ? 0.75 : 0.9,
+        dt,
+        RETURN_PACE,
+      );
     if (game.state === 'play' && !s.fault) {
-      if (!human(game.me) && !s.ace) {
-        if (left <= 0) partnerShot();
-      } else waitForHuman(game.me, s, left);
+      waitForHuman(game.me, s, left);
     }
     return;
   }
@@ -202,14 +223,16 @@ export function step(dt) {
     !director.foeStays &&
     (h.look === 'stopShot' || (h.err === 0 && h.power > 0.4));
   // Otherwise the figure moves back and forth with the balance of the rally and covers the side of the ball.
-  movePlayer(
-    game.me,
-    game.me.homeX ? game.me.homeX * PLAYER_Z : s.end.x * 0.16 + game.me.g.position.x * 0.2,
-    stay ? 4.3 : duel() ? 11.4 : game.state === 'play' && game.hit?.high ? 8.6 : director.myDepth,
-    0.8,
-    dt,
-    RETURN_PACE,
-  );
+  if (inFormation(game.me)) movePlayer(game.me, ...formationSpot(game.me, s), 0.8, dt, RETURN_PACE);
+  else
+    movePlayer(
+      game.me,
+      game.me.homeX ? game.me.homeX * PLAYER_Z : s.end.x * 0.16 + game.me.g.position.x * 0.2,
+      stay ? 4.3 : duel() ? 11.4 : game.state === 'play' && game.hit?.high ? 8.6 : director.myDepth,
+      0.8,
+      dt,
+      RETURN_PACE,
+    );
   if (game.state !== 'play' || s.fault) return;
   if (across && !s.winner) return waitForHuman(game.foe, s, left);
   if (left > 0) return;
@@ -243,7 +266,7 @@ export function step(dt) {
           wrist: !!game.hit?.shape?.wrist,
           land: game.hit?.shot?.c.land,
           foe: game.foe.g.position,
-          me: game.me.g.position,
+          me: (atBaseline(NEAR_TEAM) || game.me).g.position,
         });
   if (game.warm >= game.warmUpHits && game.me.fell && game.T - game.me.fell.T < 2)
     next = director.pressOn(next, game.me.fell.dir, game.hit?.shot?.err === 0);

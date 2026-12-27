@@ -44,6 +44,7 @@ Every message is an object with a `topic`. A page sends with `emit()` in its `br
 | `sensor` | `isOn`, `rawData` |
 | `sensorRest` | `isOn`: slow during the pause, so the alignment is kept |
 | `darkness` | `isOn`: dims the phone |
+| `frameLog` | `line`: how smoothly the game runs, see Measuring |
 | `screenEdge` | `isOn`: the first pull at the top belongs to the game |
 | `devices` | `isOn`: search for TVs and for parties |
 | `scan` | `isOn`, `x`, `y`, `w`, `h`: camera at this place |
@@ -55,7 +56,7 @@ Every message is an object with a `topic`. A page sends with `emit()` in its `br
 
 **From the app to the phone page**, as calls of global functions: `televisions(isThere)`, `devices({ list, forbidden })`, `rounds({ list })`, `network({ topic: 'ready' | 'failed' | 'here' | 'gone' | 'from', … })`, `joinParty({ h, c })`, `cameraOn(problem)`, `code(text)`, `comeBack(true)`, `motionData([…])`.
 
-**From the app to the TV page**: `pointer([x, y, z], ms)` and through `receive` the topics `battery`, `heat` and `guest`.
+**From the app to the TV page**: `pointer([x, y, z], ms)` and through `receive` the topics `battery`, `heat`, `tvName` (the AirPlay device, empty if unknown) and `guest`.
 
 **Between phone and TV**: `pose` (how far the card is pulled up), `lineup`, `game`, `suspend`, `restart`, `leaving`, `roster`, `avatar`, `name`, `recenter`, `cursorMode`, `hover`, `picked`, `tap`, `soundKit`, `scoreState`, `highscore`, `gameMessage`.
 
@@ -70,6 +71,16 @@ Open `ios/Console/Web/phone.html` and `tv.html` in two windows of the same brows
 ## What is stored
 
 In `localStorage` of the phone page, always with a prefix: `player.…`, `guest.…`, `<game>.…`. `src/shared/storage-migration.js` takes over the German names from before the refactoring. It can go as soon as every phone has started the new version once.
+
+## Measuring
+
+While a game runs, the TV page writes down every ten seconds how many pictures came too late. The app keeps that in `Documents/frame-log.txt`. Reading it on the Mac:
+
+```bash
+xcrun devicectl device copy from --device <id> --domain-type appDataContainer --domain-identifier de.handykonsole.prototyp.neu --source Documents/frame-log.txt --destination .
+```
+
+It only measures the drawing. What gets lost on the way to the TV is not in there.
 
 ## Tests
 

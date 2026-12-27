@@ -20,6 +20,7 @@ import {
   removeFigure,
   roster,
   setLineup,
+  shareFigures,
   updateNameTag,
   who,
 } from './players.js';
@@ -124,7 +125,7 @@ function showMenu() {
   for (const id of guests()) tellRole(id);
 }
 export function tellRole(id) {
-  const p = everyone.find((q) => q.player === id),
+  const p = everyone.find((q) => q.player === id && !q.second),
     withOthers = p && (p.near ? NEAR_TEAM : FAR_TEAM).find((q) => q !== p);
   api.sendToPhone(
     {
@@ -133,7 +134,7 @@ export function tellRole(id) {
       joined: !!p,
       near: !!p?.near,
       partner: withOthers ? withOthers.name : '',
-      withComputer: !!withOthers && !withOthers.player,
+      playsBoth: !!withOthers && (withOthers.second || !withOthers.player),
     },
     id,
   );
@@ -307,6 +308,7 @@ function startMatch(extra = false) {
   $('menu').hidden = true;
   $('tennis').classList.remove('inMenu');
   game.level = LEVELS[setup.skill];
+  shareFigures();
   for (const p of everyone) {
     const [x, z] = figureLooks(p);
     p.g.position.set(x, 0, z);
@@ -327,15 +329,15 @@ function startMatch(extra = false) {
   drawScore();
   for (const id of guests()) tellRole(id);
 }
-// Somebody joins or leaves. In the middle of a match the computer takes over the seat.
+// Somebody joins or leaves. In the middle of a match their teammate or the computer takes over the figure.
 export function onRoster() {
   for (const id of [...learners.keys()]) if (!guests().includes(id)) guestDone(id);
   if (inFlight) return void (afterMatch = true);
   if (menu.open) return showMenu();
   for (const p of everyone) {
-    if (p.player && !who(p.player)) p.player = null;
-    updateNameTag(p);
+    if (p.player && !p.second && !who(p.player)) p.player = null;
   }
+  shareFigures();
   if (game.shot && game.shot.dir < 0) game.shot.waiting = human(game.foe) && !game.shot.winner;
   for (const id of guests()) tellRole(id);
   begin();

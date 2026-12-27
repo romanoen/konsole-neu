@@ -58,6 +58,7 @@ export function setLineup({ near: near, distant }) {
         p.nameTag.className = 'nameTag';
         $('tennis').append(p.nameTag);
       }
+      if (p.second) release(p);
       p.player = id;
       p.homeX = plan.length > 1 ? (i ? 1 : -1) : 0;
       updateNameTag(p);
@@ -83,18 +84,51 @@ export function updateNameTag(p) {
     e.style.setProperty('--f', who(team.find((x) => x.player)?.player)?.tint || '#fff');
   }
 }
-// Who takes the ball? Everybody covers their side, in the middle the closer one.
+/* ---------- Doubles ----------
+   Whoever has no teammate plays both figures of the team: `second` marks the additional one, it has the same `player`. One
+   figure stands at the net (`front`), the other one covers the whole baseline. Two computers stand like that as well. Two
+   friends in one team stand side by side instead, otherwise hardly any ball would come to the one at the net. */
+export const FRONT_Z = 4.6;
+function release(p) {
+  for (const k of ['charge', 'ignited']) delete p[k];
+  Object.assign(p, { second: false, player: null, charge: 0 });
+}
+export function shareFigures() {
+  for (const team of [NEAR_TEAM, FAR_TEAM]) {
+    for (const p of team) if (p.second) release(p);
+    const owners = team.filter((p) => p.player);
+    team.formation = team.length === 2 && owners.length < 2;
+    if (team.formation && owners.length) {
+      const [main] = owners,
+        p = team.find((q) => q !== main);
+      Object.assign(p, { second: true, player: main.player });
+      // One player, one power charge
+      for (const k of ['charge', 'ignited'])
+        Object.defineProperty(p, k, { configurable: true, get: () => main[k], set: (v) => (main[k] = v) });
+    }
+    team.forEach((p, i) => {
+      p.front = team.formation && i === 1;
+      updateNameTag(p);
+    });
+  }
+}
+export const atNet = (team) => (team.formation && team.find((p) => p.front)) || null,
+  atBaseline = (team) => (team.formation && team.find((p) => !p.front)) || null;
+// Who takes the ball? Everybody covers their side, in the middle the closer one. What the figure at the net takes is decided
+// by whoever hits the ball there (foeShoots, playShot).
 export const whoTakes = (team, x) =>
   team.length < 2
     ? team[0]
-    : Math.abs(x) > 0.5
-      ? team.find((p) => Math.sign(x) === p.homeX)
-      : [...team].sort((a, b) => Math.abs(a.g.position.x - x) - Math.abs(b.g.position.x - x))[0];
+    : team.formation
+      ? atBaseline(team)
+      : Math.abs(x) > 0.5
+        ? team.find((p) => Math.sign(x) === p.homeX)
+        : [...team].sort((a, b) => Math.abs(a.g.position.x - x) - Math.abs(b.g.position.x - x))[0];
 export const receiver = (q) => (q.dir > 0 ? game.me : game.foe),
-  humans = () => everyone.filter((p) => p.player),
+  humans = () => everyone.filter((p) => p.player && !p.second),
   duel = () => FAR_TEAM.some((p) => p.player); // duel: humans on both sides
 export const splitScreen = () => !menu.open && duel(); // against each other: every team sees the court from behind its figures
 export const teamName = (team) => {
-  const m = team.filter((p) => p.player).map((p) => p.name);
+  const m = team.filter((p) => p.player && !p.second).map((p) => p.name);
   return m.length ? m.join(' & ') : '';
 };

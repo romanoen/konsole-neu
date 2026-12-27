@@ -1,7 +1,7 @@
 // What guests with the app see until their match starts.
 import { t } from '@console/i18n';
 import { api } from '@console/game';
-import { $, text, title } from './ui.js';
+import { $, center, text, title } from './ui.js';
 import { alignRacket, calib, closeQuestion, knows, question, startPlaying, useForm } from './index.js';
 import { side } from './menu.js';
 import { state } from './state.js';
@@ -12,15 +12,30 @@ let roleNow = null;
 const start = () => {
   inMatch = true;
   clearTimeout(state.starting);
-  state.starting = setTimeout(() => {
+  title.textContent = t('guest.pointAtTv');
+  text.textContent = t('guest.pointAndTap');
+  center.classList.add('aim');
+  // The tap says for sure that the phone points at the TV. The match waits for it, but not forever.
+  const go = () => {
+    clearTimeout(state.starting);
+    stopAiming();
     alignRacket();
+    api.haptics('strong');
     startPlaying();
-  }, 900);
-  title.textContent = t('play.pointAtTv');
-  text.textContent = t('play.holdLikeGrip');
+  };
+  center.onclick = go;
+  state.starting = setTimeout(go, 20000);
+};
+export const stopAiming = () => {
+  center.onclick = null;
+  center.classList.remove('aim');
 };
 export function role(m) {
   roleNow = m;
+  if (m.menu || !m.joined) {
+    if (center.onclick) clearTimeout(state.starting);
+    stopAiming();
+  }
   if (!state.reported) {
     state.reported = true;
     api.sendToTv({ type: 'hello', app: true });
@@ -30,11 +45,7 @@ export function role(m) {
     closeQuestion();
   }
   side(false);
-  const withOthers = m.withComputer
-    ? t('guest.withComputer')
-    : m.partner
-      ? t('guest.withPartner', { name: m.partner })
-      : '';
+  const withOthers = m.playsBoth ? t('guest.playsBoth') : m.partner ? t('guest.withPartner', { name: m.partner }) : '';
   if (m.menu) inMatch = false;
   if (!m.joined) {
     inMatch = false;

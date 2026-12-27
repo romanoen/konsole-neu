@@ -12,6 +12,7 @@ final class TvScene: UIResponder, UIWindowSceneDelegate {
             hub.reportTv()
             hub.reportBattery()
             hub.reportHeat()
+            hub.reportTvName()
         }
         let window = UIWindow(windowScene: scene)
         window.rootViewController = page

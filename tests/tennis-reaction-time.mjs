@@ -1,7 +1,7 @@
 // With a slow TV, every ball that can be reached still has to leave enough time to react.
 import { launch, wait } from './browser.mjs';
 const DELAY = 0.214, // seconds, measured over AirPlay
-  REACTION = 0.66; // proLevel in shot.js
+  REACTION = 0.85; // proLevel in shot.js
 const a = await launch('tennis-reaction-time', {
   storage: {
     'tennis.leftHanded': '0',
@@ -31,9 +31,9 @@ await tv.evaluate((delay) => {
     if (s !== lastShot) {
       lastShot = s;
       if (s.type !== 'toss' && !s.fault && !s.ace && !s.roller) {
-        const real = (s.t1 + s.t2) / (1.25 * (1 + Math.min(0.25, g.rally * 0.025)));
+        const real = s.t1 + s.t2;
         window.__times.push([s.type, real - Math.min(p.learned / 1000, 0.22), g.rally]);
-        if (g.rally < 9) g.rally = 9; // the later the rally, the faster everything gets
+        if (g.rally < 9) g.rally = 9; // long rallies must not get faster either
       }
     }
     if (s === lastHit || g.T < s.tHit - 0.03) return;
@@ -51,7 +51,7 @@ await tv.evaluate((delay) => {
   }, 8);
 }, DELAY);
 const times = () => tv.evaluate(() => window.__times);
-for (let i = 0; i < 160 && (await times()).length < 12; i++) await wait(250);
+for (let i = 0; i < 280 && (await times()).length < 8; i++) await wait(250);
 const all = await times(),
   tooShort = all.filter(([type, seconds]) => seconds < REACTION * 0.88 - 0.01);
 check('enough balls came back', all.length >= 8, all.length);

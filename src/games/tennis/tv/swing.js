@@ -1,11 +1,11 @@
 // From the swing on the phone to the shot: timing, quality, direction, fireball.
 import { t } from '@console/i18n';
 import { api } from '@console/game';
-import { ball, burst, clamp, darken, impact, lerp, setTrail, speedLines } from './graphics.js';
+import { ball, burst, clamp, impact, lerp, setTrail } from './graphics.js';
 import { Combo, FOE } from './director.js';
 import { playerShot, timedAim } from './shot.js';
 import { sounds } from './atmosphere.js';
-import { FAR_TEAM, NEAR_TEAM, human, receiver, self, whoTakes } from './players.js';
+import { FAR_TEAM, FRONT_Z, NEAR_TEAM, atNet, human, receiver, self, whoTakes } from './players.js';
 import { callTurn, chooseMove, diveFor, isTooSlow, justDived, markAsHit, move, runUp } from './movement.js';
 import { GOLD, GREEN, cuePop } from './cue.js';
 import {
@@ -38,7 +38,7 @@ export function sense(p, effect, strength = 1, startAt = 0, picture = true) {
       const nowAt = performance.now();
       if (nowAt < (p.silent || 0) || (effect === 'embers' && nowAt - (p.feltAt || 0) < 450)) return;
       p.feltAt = nowAt;
-      if (p === self) api.haptics(effect, strength);
+      if (p.player === 'self') api.haptics(effect, strength);
       else toPhone({ type: 'haptics', effect, strength }, p);
     },
     ms = startAt + (picture ? Math.min(150, soundLead() * 1000) : 0);
@@ -59,7 +59,7 @@ function recordTiming(ms) {
   const sorted = [...L.timings].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)];
   // Learn quickly during the first shots, then only slowly, so nothing shifts under you.
-  if (L.timings.length >= 3) L.learned = lerp(L.learned, clamp(median, 0, 260), L.n <= 6 ? 0.7 : 0.08);
+  if (L.timings.length >= 3) L.learned = lerp(L.learned, clamp(median, 0, 260), ++L.since <= 6 ? 0.7 : 0.08);
 }
 // Messages from the phone, including the artificial delay.
 const later =
@@ -95,10 +95,30 @@ const onTurn = (from) => {
     receiver(s).player === from
   );
 };
+// Serving is easy: every swing brings the ball over, the timing only decides how fast it gets. Some hit when the ring turns
+// green, others when they see the ball at the top, which is later by the delay of the TV. Both are right.
+const serveTiming = (raw) => (raw > 0 ? Math.max(0, raw - soundLead() - compensation() / 1000) : raw);
+// Raising the arm for the toss is fast as well, but it goes up
+const isServeSwing = (shape) => (shape.angle ?? 0) < 25 && shape.power > 0.12;
+const serveShape = (shape) => ({ ...shape, power: clamp(Number(shape.power) || 0, 0.03, 1), aim: 0 });
 // The swing starts. Whether it fits is only decided by its fastest point (applyShape).
 export function applySwing(id, from = 'self') {
   if (!onTurn(from)) return; // only whoever is due
   const raw = (game.T - game.shot.tHit) / game.rate; // real seconds, < 0 too early, > 0 too late
+  if (game.shot.type === 'holding') return;
+  if (game.shot.type === 'toss') {
+    if (!(game.queued?.shape && game.queued.dt > -0.16))
+      game.queued = {
+        id,
+        from,
+        start: game.T,
+        dt: serveTiming(raw),
+        raw,
+        shape: null,
+        earlier: game.queued?.shape && game.queued,
+      };
+    return;
+  }
   if (raw < -EARLY - PULLS) return;
   if (raw - compensation() / 1000 > LATE * Math.max(0.8, timingWindow())) {
     game.tried = 'late';
@@ -110,12 +130,28 @@ export function applySwing(id, from = 'self') {
 // Now it is clear when and how the racket was at its fastest.
 export function applyShape(id, shape, from = 'self') {
   const q = game.queued;
-  if (!shape || !NAME[shape.type] || q?.id !== id) return; // swing at the air
+  if (!shape || !NAME[shape.type]) return;
+  if (game.shot?.type === 'holding' && onTurn(from)) {
+    if (isServeSwing(shape)) game.shot.swung = { id, from, shape: serveShape(shape) };
+    return;
+  }
+  if (q?.id !== id) return; // swing at the air
   if (!onTurn(from)) {
     game.queued = null;
     return;
   }
   if (Number.isFinite(shape.sinceT)) q.raw = (game.T - game.shot.tHit) / game.rate - clamp(shape.sinceT, 0, 200) / 1000; // finger in the browser: the start counts
+  if (game.shot.type === 'toss') {
+    q.dt = serveTiming(q.raw);
+    if (q.dt < -0.16 && !isServeSwing(shape))
+      game.queued = q.earlier || null; // that was only the arm going up
+    else {
+      q.shape = serveShape(shape);
+      q.shape.aim = timedAim(q.dt, game.level.win, 1);
+      if (game.T >= game.shot.tHit) strike();
+    }
+    return;
+  }
   q.dt = q.raw - compensation() / 1000;
   const w = Math.max(0.8, timingWindow());
   if (q.dt < -EARLY * w || q.dt > LATE * w) {
@@ -132,7 +168,7 @@ export function applyShape(id, shape, from = 'self') {
     q.shape.aim = timedAim(
       q.dt,
       game.level.win,
-      game.shot.type === 'toss' ? 1 : shape.ccw === true ? 1 : shape.ccw === false ? -1 : receiver(game.shot).side,
+      shape.ccw === true ? 1 : shape.ccw === false ? -1 : receiver(game.shot).side,
     );
   } // or already the timing
   if (from !== 'self' && high && shape.type === 'topspin') q.shape.type = 'smash';
@@ -168,7 +204,7 @@ export function strike() {
     toss: s.type === 'toss' ? { target: -game.serve.side, attempt: game.serve.attempt } : null,
     who: p,
     dir: -s.dir,
-    volley: Math.abs(across.g.position.z) < 6.5,
+    volley: !(p.near ? FAR_TEAM : NEAR_TEAM).formation && Math.abs(across.g.position.z) < 6.5,
     side: p.side,
     reach: s.reach || 0,
     win: timingWindow(),
@@ -237,14 +273,18 @@ function contact(shot) {
     combo: shot.err === 0 ? combo().n : 0,
     earlyAt: game.hit.dt < 0,
   };
-  if (game.hit.who === self) api.haptics(hitQuality === 'power' ? 'fireHit' : hitQuality, Math.max(0.6, m.power));
+  if (game.hit.who.player === 'self')
+    api.haptics(hitQuality === 'power' ? 'fireHit' : hitQuality, Math.max(0.6, m.power));
   toPhone(m, game.hit.who);
-  sounds.contact({ ...m, self: game.hit.who === self }, 1); // Vibration first, it goes to iOS without a detour
+  sounds.contact({ ...m, self: game.hit.who.player === 'self' }, 1); // Vibration first, it goes to iOS without a detour
   // A clean hard shot pushes once more right away
   if (game.hit.who.player && shot.err === 0 && m.power > 0.6) {
     const w = game.hit.who;
     setTimeout(
-      () => (w === self ? api.haptics('afterPress', m.power) : toPhone({ type: 'afterPress', strength: m.power }, w)),
+      () =>
+        w.player === 'self'
+          ? api.haptics('afterPress', m.power)
+          : toPhone({ type: 'afterPress', strength: m.power }, w),
       90,
     );
   }
@@ -303,7 +343,8 @@ export function playShot() {
   const { look, power, fault } = shot,
     off = shot.err > 0,
     fire = !off && (look === 'smash' || (power > 0.3 && embers()) || power > 0.8);
-  let s;
+  let s,
+    taker = null; // whoever stands at the net and gets to the ball there
   if (shot.roller) s = makeRoller(game.hit.from, game.hit.dir);
   else if (fault === 'netTouch') s = makeNetted(game.hit.from, shot.x, game.hit.dir);
   else {
@@ -317,6 +358,18 @@ export function playShot() {
     if (invitation) {
       c = { ...FOE.high(0), t1: 1.15 };
       shot.x = clamp(shot.x, -2, 2);
+    }
+    const front = !warm && !fault && !invitation && !game.hit.toss && atNet(game.hit.dir > 0 ? NEAR_TEAM : FAR_TEAM);
+    if (front && look === 'stopShot') {
+      if (Math.abs(shot.x - front.g.position.x) < 2.4) taker = front;
+    } else if (front && !['lob', 'smash', 'rescue'].includes(look) && (off || power < 0.55)) {
+      // A soft or badly timed ball close past the figure at the net is caught there. Hard, high or wide ones get through.
+      const x = lerp(game.hit.from.x, shot.x, (deep + FRONT_Z) / (deep + c.land));
+      if (Math.abs(x - front.g.position.x) < 1.3) {
+        taker = front;
+        shot.x = x;
+        c = { t1: c.t1 * 0.8, bow: 0.9, reach: FRONT_Z - 0.3, high: 1.25, air: true };
+      }
     }
     // From close up the ball gets there faster
     if (look !== 'smash' && !invitation)
@@ -341,6 +394,7 @@ export function playShot() {
   s.fault = fault;
   s.roller = shot.roller;
   s.power = power;
+  s.hot = (look === 'smash' || impactForce || shot.rocketServe) && !off && !!game.hit.who.player;
   s.winner = false;
   s.who = game.hit.who;
   s.serveBy = !!game.hit.toss;
@@ -350,12 +404,18 @@ export function playShot() {
     followUp =
       warm || fault || !game.hit.who.player
         ? ''
-        : K.swingHit({ x: s.bounce.x, land: Math.abs(s.bounce.z), look, power: shot.raw ?? power, err: shot.err });
+        : K.swingHit({
+            x: s.bounce.x,
+            land: taker ? shot.c.land : Math.abs(s.bounce.z),
+            look,
+            power: shot.raw ?? power,
+            err: shot.err,
+          });
   if (game.hit.dir < 0) {
-    game.foe = game.hit.toss ? game.serve.r : whoTakes(FAR_TEAM, s.end.x);
+    game.foe = taker || (game.hit.toss ? game.serve.r : whoTakes(FAR_TEAM, s.end.x));
     s.waiting = human(game.foe);
   } else {
-    game.me = game.hit.toss ? game.serve.r : whoTakes(NEAR_TEAM, s.end.x);
+    game.me = taker || (game.hit.toss ? game.serve.r : whoTakes(NEAR_TEAM, s.end.x));
     Object.assign(s, { shift0: 0, recover: game.foe.g.position.x * 0.4 });
   }
   const toHuman = human(game.hit.dir < 0 ? game.foe : game.me);
@@ -365,10 +425,9 @@ export function playShot() {
   game.hit.shot = shot;
   if (game.hit.who.player) {
     toPhone({ type: 'flight', target: Math.round(shape.aim * 100) / 100, followUp, combo: K.n }, game.hit.who);
-    if (followUp && game.hit.who === self)
+    if (followUp && game.hit.who.player === 'self')
       setTimeout(() => api.haptics('afterPress', Math.min(1, 0.5 + 0.12 * K.n)), 170);
   }
-  s.hot = (look === 'smash' || impactForce || shot.rocketServe) && !off && game.hit.who.player;
   setTrail(fire ? 'fire' : off ? 'matt' : look, s.hot ? 2.8 : fire ? 1.5 + power * 0.8 : off ? 0.7 : 0.7 + power * 1.1);
   if (warm && ++game.warm === game.warmUpHits) {
     game.warmedUp = true;
@@ -449,59 +508,43 @@ export function playShot() {
       fire ? 0xffa02a : game.hit.hitQuality === 'perfect' ? 0x7dffb0 : 0xe8ff7a,
     );
   }
-  // No shouts during a rally, the picture should stay clear
+  // Nothing that changes the whole picture at once (darkening, speed lines, a strong zoom): AirPlay sends a video, and that is
+  // exactly what makes it stutter. The force is in the trail, the sparks, the sound and the vibration.
   const now = performance.now(),
     dive = game.hit.who.act?.kind === 'dive',
     frontSide = Math.abs(game.hit.from.z) < 6.8;
   if (smash && clean) {
-    game.shake = 0.9;
-    game.kick = 1.9;
-    game.freeze = 0.09;
-    speedLines(1);
-    darken(0.62);
+    game.shake = 0.3;
+    game.kick = 0.9;
     shout(t('banners.smash'));
-    if (!toHuman) game.slow = 0.35;
     game.cheer = 1.2;
     burst(game.hit.from, 28, 0xff4a12, 1.6);
     impact(game.hit.from, 0.68, 0xff7a1f);
   } else if (shot.rocketServe) {
-    game.shake = 0.6;
-    game.kick = 1.5;
-    game.freeze = 0.06;
-    speedLines(0.9);
-    darken(0.5);
+    game.shake = 0.25;
+    game.kick = 0.8;
     shout(t('board.rocket'));
     game.cheer = 1;
     burst(game.hit.from, 24, 0xffa51f, 1.4);
     impact(game.hit.from, 0.62, 0xffc23a);
   } else if (impactForce) {
-    game.shake = 0.65;
-    game.kick = 1.6;
-    game.freeze = 0.09;
-    speedLines(0.95);
-    darken(0.62);
+    game.shake = 0.25;
+    game.kick = 0.8;
     shout(t('board.fireball'));
-    if (!toHuman) game.slow = 0.4;
     game.cheer = 1;
     burst(game.hit.from, 28, 0xffa51f, 1.5);
     impact(game.hit.from, 0.68, 0xffc23a);
   } else if (!warm && savedBall(shot)) {
-    game.freeze = 0.045;
     game.kick = Math.max(game.kick, 0.9);
-    speedLines(0.45);
     shout(t('board.saved'));
     game.cheer = Math.max(game.cheer, 0.95);
     sounds.gasp();
     if (game.hit.who.player) sense(game.hit.who, 'point', 0.7, 300, false);
   } else if (game.hit.toss && !shot.fault) {
-    game.freeze = 0.03;
     game.kick = Math.max(game.kick, 0.9);
     game.shake = Math.max(game.shake, 0.18);
-    speedLines(0.4);
   } else if (fire && clean) {
-    game.freeze = 0.035;
-    game.kick = 1;
-    speedLines(0.6);
+    game.kick = Math.max(game.kick, 0.7);
   }
 }
 // Ran far or dived and still hit in the green: that charges the ring twice, and the stadium gasps.
@@ -520,7 +563,7 @@ function gainCharge(p, shot, impactForce, followUp) {
   if (p.charge > previous && p.charge < FULL_CHARGE) sense(p, 'arch', p.charge / FULL_CHARGE, 300, false);
   if (previous > 0 && !p.charge && !impactForce) sense(p, 'empty', 1, 320, false);
   if (p.charge === FULL_CHARGE && previous < FULL_CHARGE) {
-    if (p === self) setTimeout(() => api.haptics('full'), 260);
+    if (p.player === 'self') setTimeout(() => api.haptics('full'), 260);
     else toPhone({ type: 'full' }, p);
   }
 }

@@ -7,7 +7,7 @@ import { Music } from './music.js';
 import { $, center, sounds, text, title } from './ui.js';
 import { pending, remember } from './recording.js';
 import { headsOf, images, paint, renderMenu, showMenu } from './menu.js';
-import { inMatch, role } from './guest-role.js';
+import { inMatch, role, stopAiming } from './guest-role.js';
 import { state } from './state.js';
 
 const NAME = {
@@ -131,12 +131,9 @@ export const startPlaying = () => {
   fresh = false;
 };
 let cancelStep = null,
-  fresh = false,
-  aligned = false;
-export const alignRacket = () => {
-  if (!aligned) racket.align();
-  aligned = true;
-};
+  fresh = false;
+// Before every match: in the menu the sensor rests or starts anew, then the old direction is worth nothing
+export const alignRacket = () => racket.align();
 // You can start without calibrating. The phone only has to know your hand once.
 export const button = () => {
     $('.isNew').textContent = calib ? t('menu.cancel') : t('menu.calibrate');
@@ -169,13 +166,13 @@ export const closeQuestion = () => {
   $('.buttons').hidden = false;
 };
 function calibrate() {
+  stopAiming();
   api.allowDarkScreen?.(false);
   const back = state.inMenu && !api.guest;
   clearTimeout(state.starting);
   $('.menu').hidden = true;
   center.hidden = false;
   racket.align();
-  aligned = true;
   racket.form.seated = false;
   $('.seat').hidden = false;
   const done = (isNew) => {

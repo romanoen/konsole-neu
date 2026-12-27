@@ -65,6 +65,7 @@ Only `onFrame` and `dispose` are required.
 | `onGuestInput(id, m)` | Finger or pointer of a friend, without a detour |
 | `onPlayers()` | Someone has joined or left, see `api.players()` |
 | `onResize()` | The size of the picture has changed |
+| `onTv(name)` | Another TV, at the start it is in `api.tv`. Empty if unknown |
 | `onEnergy({ heat, lowPower })` | The phone is hot (`heat` 0 to 3) or in low power mode: draw less |
 | `wantsCalmPointer()` | `true`: the pointer should be calm, for example in a menu |
 

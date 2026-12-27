@@ -1,5 +1,6 @@
 // The state of the match and the settings that all parts share.
 import { t } from '@console/i18n';
+import { api } from '@console/game';
 import { clamp } from './graphics.js';
 import { Director } from './director.js';
 import { Score } from './rules.js';
@@ -16,6 +17,20 @@ let saved = {};
 try {
   saved = JSON.parse(localStorage.getItem('tennis.learned') || '{}');
 } catch {}
+
+// How late swings arrive depends on the TV, so it is remembered for each one. A TV that is not known yet starts with the last value.
+let delays = {},
+  tv = api.tv || '';
+try {
+  delays = JSON.parse(localStorage.getItem('tennis.delays')) || {};
+} catch {}
+const startDelay = () => clamp(Number(delays[tv] ?? saved.learned ?? 90) || 0, 0, 260);
+export function useTv(name) {
+  if (name === tv) return;
+  remember();
+  tv = name;
+  for (const L of learning.values()) Object.assign(L, { learned: startDelay(), timings: [], since: 0 });
+}
 
 export const game = {
   get pts() {
@@ -39,7 +54,6 @@ export const game = {
   warm: 0,
   rate: 1,
   slow: 1,
-  freeze: 0,
   kick: 0,
   shake: 0,
   next: 0,
@@ -66,14 +80,22 @@ export const director = new Director();
 export const aiming = new AimScale(saved);
 
 export const remember = () => {
+  const { learned: ms, since } = learned('self');
+  saved.learned = Math.round(ms);
   try {
+    if (tv && since >= 3) {
+      delete delays[tv];
+      delays = Object.fromEntries([...Object.entries(delays).slice(-19), [tv, saved.learned]]); // the last 20
+      localStorage.setItem('tennis.delays', JSON.stringify(delays));
+    }
     localStorage.setItem(
       'tennis.learned',
       JSON.stringify({ ...aiming.scoreState, warmedUp: game.warmedUp, learned: Math.round(learned('self').learned) }),
     );
   } catch {}
 };
-export const tempo = 1.25,
+// How fast game time runs. 1 is natural, everything gets faster above it. It stays the same in long rallies.
+export const tempo = 1,
   ringMode = 1;
 
 export const delay = 0,
@@ -84,8 +106,9 @@ export const learning = new Map(),
   learned = (id) => {
     if (!learning.has(id))
       learning.set(id, {
-        learned: id === 'self' ? clamp(Number(saved.learned ?? 90) || 0, 0, 260) : learned('self').learned,
+        learned: id === 'self' ? startDelay() : learned('self').learned,
         timings: [],
+        since: 0, // swings on this TV
         n: 0,
         target: id === 'self' ? aiming : new AimScale(),
       });

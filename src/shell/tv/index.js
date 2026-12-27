@@ -6,6 +6,7 @@ import { onRoster, playerOfConnection, tell, welcomeAll } from './party.js';
 import { avatar, figure, gaze, loadAvatar, newAvatar } from './avatar-view.js';
 import { CARD, H, W, layOut, measure, pose, target } from './layout.js';
 import { battery, name, timeOfDay } from './bar.js';
+import { logFrame } from './frame-log.js';
 import { center, cursor, magnet, trail } from './pointer.js';
 import { api, finishGame, launchGame, loading, pauseGame, resumeGame, stage, suspendedGame } from './game-runner.js';
 import { state } from './state.js';
@@ -120,6 +121,7 @@ function frame(now) {
       if (state.countingDown > 0) return;
       e.textContent = '';
     }
+    logFrame(performance.now(), state.gameId, state.activeGame);
     return state.activeGame.onFrame(dt);
   }
   $('countdownBox').classList.remove('isOn');
@@ -301,6 +303,10 @@ window.receive = (m) => {
     api.heat = m;
     (state.activeGame || suspendedGame?.runtime)?.onEnergy?.(m);
   } // Phone hot or in low power mode: games that can do so draw more economically
+  if (m.topic === 'tvName') {
+    api.tv = m.name;
+    (state.activeGame || suspendedGame?.runtime)?.onTv?.(m.name);
+  } // Which TV is it? Games can remember its delay
   if (m.topic === 'expectAim') {
     state.axes = null;
     state.latest = [];

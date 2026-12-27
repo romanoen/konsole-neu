@@ -1,6 +1,7 @@
 //  Passes messages between the phone page and the TV page and answers those meant for the app itself.
 //  All topics are listed in docs/architecture.md.
 
+import AVFoundation
 import CoreMotion
 import UIKit
 import WebKit
@@ -43,6 +44,7 @@ final class MessageHub: NSObject, WKScriptMessageHandler {
         case "phoneSound": phoneSounds.play(game: text("game"), name: text("name"))
         case "sensor": switchSensor(isOn, raw: body["rawData"] as? Bool ?? false)
         case "sensorRest": restSensor(isOn)
+        case "frameLog": FrameLog.append(text("line"))
         case "darkness": dimmer.dim(isOn, phone?.view.window?.windowScene?.screen)
         case "screenEdge": phone?.isInGame = isOn
         case "settings": if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -79,7 +81,16 @@ final class MessageHub: NSObject, WKScriptMessageHandler {
         tv?.call("receive", ["topic": "heat", "heat": info.thermalState.rawValue, "lowPower": info.isLowPowerModeEnabled] as [String: Any])
     }
 
+    /// The name of the AirPlay device, so that games can remember the delay of every TV. It stays on the phone.
+    func reportTvName() {
+        let output = AVAudioSession.sharedInstance().currentRoute.outputs.first { $0.portType == .airPlay || $0.portType == .HDMI }
+        tv?.call("receive", ["topic": "tvName", "name": output?.portName ?? ""] as [String: Any])
+    }
+
     func observeBatteryAndHeat() {
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reportTvName() }
+        }
         UIDevice.current.isBatteryMonitoringEnabled = true
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(reportBattery), name: name, object: nil)

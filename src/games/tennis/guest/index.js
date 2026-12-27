@@ -130,8 +130,8 @@ export default {
   onMessage(m) {
     if (m.type === 'role') {
       f.classList.remove('onTurn');
-      const withOthers = m.withComputer
-        ? t('guest.withComputer')
+      const withOthers = m.playsBoth
+        ? t('guest.playsBoth')
         : m.partner
           ? t('guest.withPartner', { name: m.partner })
           : '';

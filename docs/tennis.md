@@ -36,8 +36,48 @@ In `tools/`. The results are in Git, they are only needed after a change.
 | `build-announcer.py` | the announcements |
 | `figures/build-meshes.mjs`, then `figures/build-medium-mesh.mjs` | the body parts, needs `meshoptimizer` |
 
+## Doubles
+
+Whoever has no teammate plays both figures (`shareFigures` in `tv/players.js`), also a friend on the other side. One stands at the net, the other one covers the baseline, and you swing whenever the ball comes to either of them. Both rackets follow the phone, both share one power charge.
+
+- The server and the one who returns are at the back, the others at the net. That changes with every point.
+- Balls to your figure at the net: volleys, high and short ones, and 30 % of the balls to its side (`foeShoots` in `tv/opponent.js`).
+- The opponent at the net only catches soft or badly timed balls that pass closely (`playShot` in `tv/swing.js`).
+- Two friends in one team have one figure each and stand side by side.
+
+## Serve
+
+Every swing brings the ball over (`applySwing` and `applyShape` in `tv/swing.js`, tests in `tennis-easy-serve`):
+
+- Raising the phone starts the toss. A swing with the ball still in the hand does it as well, the ball is then hit at the top.
+- Timing only decides how fast the serve gets. Whoever hits when the ring turns green and whoever hits when they see the ball at the top, later by the delay of the TV, are both right. Before, the second group hit the net.
+- Only the computer still makes faults at the serve.
+
+## Direction of the phone
+
+Swings are only recognized if the phone knows where the TV is (`align` in `phone/swing.js`). In the menu the sensor is off and starts with an arbitrary direction afterwards, so it is aligned before every match: the host while pointing at the TV after starting, guests with a tap ("Zeig auf den Fernseher", `phone/guest-role.js`). The match waits up to 20 seconds for that tap.
+
+## Pace
+
+Measured on 2026-12-27 from a video of Nintendo Switch Sports, by the sound of the hits. Seconds from racket to racket:
+
+| | Reference | Before | Now |
+|---|---|---|---|
+| your ball | 1.2 to 1.5 | 0.45 to 1.0 | 1.15 to 1.45, rocket serve 1.3 |
+| ball of the opponent | 1.0 to 2.0 | 0.83 to 1.05 | 1.0 to 1.5 |
+| toss at the serve | 0.83 | 0.93 | 0.93 |
+
+- `tempo` in `state.js` is 1 and does not rise in long rallies. It used to be 1.25 and went up to 1.56.
+- `flightTime` in `shot.js` says how long your ball flies at least. `giveTime` in `flight.js` stretches the flight.
+- Whether the opponent reaches a ball is decided before that, with the short times in `shot.js`. That keeps winners possible.
+- Smashes that nobody can reach stay fast.
+
 ## Delay of the TV
 
-AirPlay shows everything late, measured on 2026-12-26 on the TV of the user: 214 ms. The game learns this value from the swings (`learned` in `state.js`), remembers it and lets the ring turn green earlier by that amount. That fixes the timing, but not the lost reaction time.
+The picture never stops or slows down when a ball is hit. There used to be a short freeze for impact (30 to 90 ms), slow motion and a shaking camera. Together with the delay that looked like stuttering. Force now comes from vibration, sound, trail and sparks.
+
+Hard hits do not change the whole picture either (no darkening, no speed lines, only a small zoom). The frame log of 2026-12-27 shows about 60 pictures/s on the iPhone with single ones up to 46 ms late, so stronger stutter most likely arises on the way to the TV, and such effects are the hardest for a video stream.
+
+AirPlay shows everything late, measured on 2026-12-26 on the TV of the user: 214 ms. The game learns this value from the swings (`learned` in `state.js`), remembers it for each TV by its AirPlay name (`tennis.delays`, `useTv`) and lets the ring turn green earlier by that amount. That fixes the timing, but not the lost reaction time.
 
 `giveTime` in `flight.js` therefore gives every ball that flies towards a human a minimum time: `reaction` in `LEVELS` plus the learned delay. It makes the ball fly longer, does not shrink the ring on such balls and does not learn from them. Balls out of reach after a dive stay fast. An attack vibrates at once instead of waiting for the picture.

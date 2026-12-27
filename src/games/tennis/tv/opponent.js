@@ -3,11 +3,11 @@ import { ball, burst, clamp, impact, setTrail } from './graphics.js';
 import { FOE } from './director.js';
 import { LINE } from './shot.js';
 import { sounds } from './atmosphere.js';
-import { NEAR_TEAM, whoTakes } from './players.js';
+import { FRONT_Z, NEAR_TEAM, atNet, whoTakes } from './players.js';
 import { director, game } from './state.js';
 import { dragging, giveTime, makeNetted, makeShot } from './flight.js';
 import { callTurn, isTooSlow, runUp } from './movement.js';
-import { sense, strike } from './swing.js';
+import { sense } from './swing.js';
 
 // A fireball arrives: sparks at the racket, and it pushes the figure back
 function hitPointOf(p) {
@@ -20,11 +20,21 @@ function hitPointOf(p) {
 export function foeShoots(b, from) {
   if (game.shot?.hot) hitPointOf(game.foe);
   if (b.mistakes) return foeFault(b, from);
+  // Doubles: some balls go to your figure at the net, always so that it can reach them
+  const front = !b.ace && game.warm >= game.warmUpHits && atNet(NEAR_TEAM);
+  if (front && Math.sign(b.x) === front.homeX && !['high', 'overOf', 'short', 'attack', 'volley'].includes(b.kind))
+    if (Math.random() < 0.3) b = { ...b, kind: 'volley' };
+  const forFront = front && ['volley', 'high', 'short'].includes(b.kind);
   const c = FOE[b.kind](b.fast || 0),
-    way = -from.z + (c.air ? c.reach : c.land);
+    toNet = forFront && b.kind === 'volley';
+  if (toNet) {
+    c.reach = FRONT_Z - 0.3;
+    b.x = front.g.position.x + (Math.random() - 0.5) * 3;
+  }
+  const way = -from.z + (c.air ? c.reach : c.land);
   if (b.kind === 'volley') c.t1 = Math.max(0.42, way * 0.052 * (1 - 0.2 * (b.fast || 0)));
   else if (!['high', 'overOf', 'short'].includes(b.kind)) c.t1 *= clamp(way / 18, 0.62, 1.1);
-  game.me = whoTakes(NEAR_TEAM, b.x);
+  game.me = forFront ? front : whoTakes(NEAR_TEAM, b.x);
   const k = c.air ? 1 : (c.land - from.z) / (c.reach - from.z),
     s = makeShot(from, from.x + (b.x - from.x) / k, 1, b.kind, c); // b.x is the bounce
   // Out is out, for them as well: their balls always bounce inside the court
@@ -68,19 +78,4 @@ function foeFault(b, from) {
   game.shot = s;
   game.hit = null;
   setTrail('matt', 0.8);
-}
-// The computer as a partner plays like a decent amateur: mostly clean, off now and then
-export function partnerShot() {
-  const blunder = Math.random() < 0.08,
-    gone = game.foe.g.position.x > 0 ? -1 : 1;
-  game.queued = {
-    id: 'auto',
-    dt: blunder ? (Math.random() < 0.5 ? -0.15 : 0.13) : (Math.random() - 0.5) * 0.07,
-    shape: {
-      type: Math.random() < 0.6 ? 'topspin' : 'drive',
-      power: 0.3 + Math.random() * 0.4,
-      aim: gone * Math.random() * 0.8,
-    },
-  };
-  strike();
 }

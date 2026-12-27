@@ -159,8 +159,8 @@
   "play": {
     "swing": "Schwing!",
     "swingText": "Hol aus und zieh mit dem ganzen Arm durch, wenn der Ring grün wird.",
-    "serveSmash": "Handy hoch, dann von oben durchziehen.",
-    "serveCalm": "Handy hoch und ganz ruhig treffen.",
+    "serveSmash": "Einfach schwingen. Triffst du ganz oben, wird es eine Rakete.",
+    "serveCalm": "Einfach schwingen, ganz ruhig.",
     "pointAtTv": "Zeig zum Fernseher",
     "holdLikeGrip": "Halt das Handy unten fest wie einen Griff.",
     "won": "Gewonnen!",
@@ -169,7 +169,7 @@
   "guest": {
     "moment": "Einen Moment …",
     "withPartner": "Mit {name}. ",
-    "withComputer": "Mit dem Computer. ",
+    "playsBoth": "Du spielst beide Figuren. ",
     "watch": "Zuschauen",
     "noSeat": "Gerade ist kein Platz frei. Der Gastgeber kann dich noch aufstellen.",
     "nextMatch": "Du bist beim nächsten Match dabei.",
@@ -177,6 +177,8 @@
     "front": "Du spielst vorne",
     "back": "Du spielst hinten",
     "soon": "Gleich geht es los.",
+    "pointAtTv": "Zeig auf den Fernseher",
+    "pointAndTap": "Halt das Handy so, dass es zum Fernseher zeigt, und tipp hier.",
     "getReady": "Mach dich bereit",
     "swipe": "Wisch, wenn der Ring grün wird, dahin, wohin der Ball soll.",
     "yourBall": "Dein Ball!",

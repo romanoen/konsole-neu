@@ -422,14 +422,11 @@ export class Athlete {
     look.x *= f;
     look.z *= f;
     look.sub(neck);
-    const yaw = this.pullNow('gaze', clamp(Math.atan2(-look.x, -look.z), -1.05, 1.05), 17, 0.8),
-      pit = this.pullNow('upright', clamp(Math.atan2(look.y, Math.hypot(look.x, look.z)), -0.4, 0.85), 17, 0.8);
-    const hq = q
-      .clone()
-      .slerp(qI, 0.75)
-      .multiply(qY.setFromAxisAngle(UP, yaw))
-      .multiply(qY.setFromAxisAngle(X, pit))
-      .multiply(qY.setFromAxisAngle(Z, 0.25 * this.lean));
+    const yaw = this.pullNow('gaze', clamp(0.75 * Math.atan2(-look.x, -look.z), -0.75, 0.75), 12, 1),
+      // Looking up and to the side at once looks like a tilted head from behind. The further it turns, the less it looks up.
+      upright = clamp(Math.atan2(look.y, Math.hypot(look.x, look.z)), -0.25, serve ? 0.6 : 0.35),
+      pit = this.pullNow('upright', upright * Math.max(0, 1 - Math.abs(yaw) / 0.75), 12, 1);
+    const hq = q.clone().slerp(qI, 0.9).multiply(qY.setFromAxisAngle(UP, yaw)).multiply(qY.setFromAxisAngle(X, pit));
     if (frustration)
       hq.slerp(qP.clone().multiply(qY.setFromAxisAngle(X, -0.62 + 0.12 * Math.sin(T * 5))), frustration * 0.9);
     this.hq = (this.hq || hq.clone()).slerp(hq, softEdge(20));

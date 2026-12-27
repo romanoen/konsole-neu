@@ -31,8 +31,7 @@ export function endPoint(iWin, text, sub = '') {
       large: over,
       duration: out ? 9 : over ? 2.6 : 1.5,
     };
-  for (const p of everyone)
-    if (p.player && !out) sense(p, p.near === iWin ? (over ? 'cheering' : 'point') : 'muffled', 1, 260);
+  for (const p of humans()) if (!out) sense(p, p.near === iWin ? (over ? 'cheering' : 'point') : 'muffled', 1, 260);
   drawScore();
   board(text.toUpperCase(), true);
   clearTimeout(endPoint.t);
@@ -51,7 +50,7 @@ export function endPoint(iWin, text, sub = '') {
     const what = out && setup.matchLength > 1 ? 'match' : 'game';
     game.outcome =
       humans().length > 1
-        ? t('score.wins', { name: whose, count: Math.max(1, winner.filter((p) => p.player).length) })
+        ? t('score.wins', { name: whose, count: Math.max(1, winner.filter((p) => p.player && !p.second).length) })
         : iWin
           ? t(`score.${what}Won`)
           : t(`score.${what}Lost`);
@@ -59,7 +58,7 @@ export function endPoint(iWin, text, sub = '') {
     game.isOver = out;
     game.celebration = out && !asDuel ? { p: winner.find((p) => p.player) || winner[0], T: performance.now() } : null;
     if (out)
-      for (const p of everyone)
+      for (const p of humans())
         if (human(p)) {
           const g = p.near === iWin;
           if (p.player === 'self') api.haptics(g ? 'victory' : 'nope');

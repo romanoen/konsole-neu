@@ -1,7 +1,7 @@
 // Draws one frame: camera, celebration and name tags.
 import { adapt, ball, camera, clamp, draw, fountain, lerp, updateBall, updateSmear, updateStage } from './graphics.js';
 import { $ } from './ui.js';
-import { FAR_TEAM, NEAR_TEAM, everyone, receiver, splitScreen } from './players.js';
+import { FAR_TEAM, NEAR_TEAM, atBaseline, everyone, receiver, splitScreen } from './players.js';
 import { feel } from './atmosphere.js';
 import { sweat, updateRacket } from './movement.js';
 import { arcs, cue, cueHeld, cuePop, disc, flame, target, updateCue } from './cue.js';
@@ -24,17 +24,14 @@ export function frame(now) {
   // Little happens in the menu, 30 frames/s are enough there. While calibrating and when the ball flies in it stays smooth.
   const leisurely = menu.open && !game.intro && !choice.flight && $('calibration').hidden;
   if (leisurely && now - last < 26) return;
-  if (!leisurely) adapt(now - last);
+  if (!leisurely) adapt(now - last, game.state !== 'play' || menu.open);
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   // Slow motion only very briefly after a winner. Smashes run at full speed.
   const want = game.state === 'pause' && now < game.replay ? 0.25 : 1;
   game.slow = lerp(game.slow, want, 1 - Math.exp(-dt * 14));
-  game.rate = game.slow * tempo * (1 + Math.min(0.25, game.rally * 0.025));
-  if (game.freeze > 0) {
-    game.freeze -= dt;
-    step(0);
-  } else step(dt * game.rate);
+  game.rate = game.slow * tempo;
+  step(dt * game.rate); // The ball never stops for effect: together with the delay of the TV that looks like stuttering
   target.material.opacity = Math.max(0, target.material.opacity - dt * 1.1);
   target.scale.setScalar(lerp(target.scale.x, 1, 0.12));
   game.kick *= 0.9;
@@ -132,7 +129,9 @@ function moveCamera(v, team, around, dt) {
   const c = 1 - Math.exp(-dt * 4.5),
     e = team.length > 1 ? null : team[0];
   mp.set(0, 0, 0);
+  const back = atBaseline(team);
   for (const p of team) mp.addScaledVector(p.g.position, around / team.length);
+  if (back) mp.set(lerp(back.g.position.x * around, mp.x, 0.4), 0, back.g.position.z * around); // it stays behind the one at the back
   // For your own serve the camera moves lower behind the player and looks at the target box
   const serveUp = game.state === 'play' && s && s.dir === around && (s.type === 'holding' || s.type === 'toss') ? 1 : 0;
   if (serveUp) mp.copy(s.who.g.position).multiplyScalar(around).setY(0);
@@ -193,8 +192,10 @@ function followBall() {
   camera.updateMatrixWorld();
 }
 function projectPoint(v) {
-  const j = () => (Math.random() - 0.5) * game.shake;
-  camera.position.set(v.x + j(), v.y + j(), v.z);
+  // A short soft swing instead of random jumps from picture to picture, those look like stuttering on the TV
+  const T = performance.now() / 1000,
+    swing = 0.22 * game.shake;
+  camera.position.set(v.x + swing * Math.sin(T * 52), v.y + swing * Math.sin(T * 67), v.z);
   camera.lookAt(v.lx, v.ly, v.lz);
   camera.rotateZ(v.roll);
   camera.fov = (camera.aspect < 1 ? 52 : CAMERA_FOV) - 4.3 * game.kick - 3.6 * v.near + v.fov * 0.7;

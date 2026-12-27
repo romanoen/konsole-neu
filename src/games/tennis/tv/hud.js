@@ -80,7 +80,7 @@ export function hasFireball() {
   const nowMs = performance.now();
   if (nowMs - fireballSmoke > 1250) {
     fireballSmoke = nowMs;
-    for (const p of everyone) if ((p.charge || 0) >= FULL_CHARGE && !game.queued) sense(p, 'embers');
+    for (const p of humans()) if ((p.charge || 0) >= FULL_CHARGE && !game.queued) sense(p, 'embers');
   }
   for (const p of everyone)
     if (p.player && (p.charge || 0) >= FULL_CHARGE && p.tip && p.root)

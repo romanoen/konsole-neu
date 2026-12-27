@@ -7,7 +7,7 @@ import { cheerFor, sounds } from './atmosphere.js';
 import { everyone, human, receiver } from './players.js';
 import { bigScore, card, showCall, tag } from './hud.js';
 import { poses, setPose } from './movement.js';
-import { aiming, current, director, game, learned, learning, menu, onBeach, remember, setup } from './state.js';
+import { aiming, current, director, game, learned, learning, menu, onBeach, remember, setup, useTv } from './state.js';
 import { endPoint } from './points.js';
 import { aimsAt, applyShape, applySwing, onShape, onSwing, playShot, soundLead } from './swing.js';
 import { frame, views } from './camera.js';
@@ -100,6 +100,7 @@ export default {
     if (m.m) this.onMessage(m.m, id);
   }, // the fast way without a detour over the host's phone
   onPlayers: onRoster,
+  onTv: useTv,
   dispose() {
     remember();
     clearTimeout(card.a);

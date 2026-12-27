@@ -74,10 +74,9 @@ export const sparkPos = new THREE.Vector3();
 export function updateCue(dt) {
   const s = game.shot,
     on = game.state === 'play' && s && !game.queued && !s.ace && !s.winner && !s.fault && human(receiver(s));
-  const base = tempo * (1 + Math.min(0.25, game.rally * 0.025));
   const span = ringMode === 2 ? 0.75 : 0.48;
   const left = on ? s.tHit - game.T - soundLead() * game.rate : 9; // earlier by as much as the system lags behind
-  const k = left / (span * base),
+  const k = left / (span * tempo),
     real = left / game.rate;
   const show = on && ringMode && k < 1 && real > -0.2;
   cue.visible = cueHeld.visible = disc.visible = !!show;

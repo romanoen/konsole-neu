@@ -7,6 +7,7 @@ import { BALL } from '../shared/ball.js';
 stage.innerHTML = `<style>
     #panel .buttons { display: flex; gap: 10px; } #panel .buttons button { flex: 1 1 auto; padding: 0 8px; font-size: 16px; white-space: nowrap; }
     #panel .centre { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; border-radius: 34px; padding: 20px; transition: background .25s; } #panel .centre.swingOf { background: #ffffff1f; transition: none; } #panel .centre.hit { background: #ff7a1a; color: #0c2a54; transition: none; } #panel .centre.perfect, #panel .centre.smashHit, #panel .centre.good { background: #6fe3a1; } #panel .centre.poor, #panel .centre.frameHit { background: #d8344a; color: #fff; }
+    #panel .centre.aim { background: var(--orange); color: var(--navy); } #panel .centre.aim:active { background: #ff8f3d; }
     #panel h2 { margin: 0; font: italic 900 46px/1.05 var(--sport); } #panel p { margin: 0; font-size: 18px; max-width: 19em; min-height: 2.7em; }
     #panel .points { display: flex; gap: 14px; } #panel .points i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; } #panel .points i.isOn { background: #d2ea26; }
     #panel .menu { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; text-align: center; } #panel .menu[hidden] { display: none; } #panel .menu h1 { margin: 4px 0 0; font: italic 900 min(56px, 7.4vh)/1 var(--sport); white-space: nowrap; } #panel .menu h1.lang { font-size: min(38px, 5.4vh); }

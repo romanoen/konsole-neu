@@ -49,12 +49,13 @@ export function resize() {
   lines.material.uniforms.r.value = camera.aspect;
 }
 resize();
-export function adapt(ms) {
+// mayChange: a new resolution costs a moment, so it only changes between the rallies
+export function adapt(ms, mayChange = true) {
   if (ms > 250) return; // the tab was in the background
   if (lowPowerOn) ms /= 2; // in low power mode iOS gives the page only 30 frames/s, that is not stuttering
   quality.ms = lerp(quality.ms, ms, 0.04);
   quality.wait += ms;
-  if (quality.wait < 1500) return;
+  if (quality.wait < 1500 || !mayChange) return;
   if (LIGHTWEIGHT) return; // on the TV every change freezes the picture for 1 to 2 seconds
   if (quality.ms > 19.5 && quality.ratio > 0.8) quality.ratio = Math.max(0.8, quality.ratio * 0.84);
   else if (quality.ms > 20 && quality.level < 2 && !beachOn) {
