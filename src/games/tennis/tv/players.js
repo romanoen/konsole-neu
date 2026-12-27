@@ -88,7 +88,7 @@ export function updateNameTag(p) {
    Whoever has no teammate plays both figures of the team: `second` marks the additional one, it has the same `player`. One
    figure stands at the net (`front`), the other one covers the whole baseline. Two computers stand like that as well. Two
    friends in one team stand side by side instead, otherwise hardly any ball would come to the one at the net. */
-export const FRONT_Z = 4.6;
+export const FRONT_Z = 4.2;
 function release(p) {
   for (const k of ['charge', 'ignited']) delete p[k];
   Object.assign(p, { second: false, player: null, charge: 0 });
@@ -114,8 +114,8 @@ export function shareFigures() {
 }
 export const atNet = (team) => (team.formation && team.find((p) => p.front)) || null,
   atBaseline = (team) => (team.formation && team.find((p) => !p.front)) || null;
-// Who takes the ball? Everybody covers their side, in the middle the closer one. What the figure at the net takes is decided
-// by whoever hits the ball there (foeShoots, playShot).
+// Who takes the ball? Everybody covers their side, in the middle the closer one. In formation that is the one at
+// the baseline, unless the one at the net gets it first (net-play.js).
 export const whoTakes = (team, x) =>
   team.length < 2
     ? team[0]

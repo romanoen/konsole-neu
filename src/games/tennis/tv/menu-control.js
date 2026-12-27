@@ -287,7 +287,13 @@ export function chooseItem(m) {
   try {
     localStorage.setItem(
       'tennis.menu',
-      JSON.stringify({ venue: setup.venue, mode: setup.mode, skill: setup.skill, matchLength: setup.matchLength }),
+      JSON.stringify({
+        venue: setup.venue,
+        mode: setup.mode,
+        skill: setup.skill,
+        matchLength: setup.matchLength,
+        v: 2,
+      }),
     );
   } catch {}
   showMenu();

@@ -29,7 +29,8 @@ export function useTv(name) {
   if (name === tv) return;
   remember();
   tv = name;
-  for (const L of learning.values()) Object.assign(L, { learned: startDelay(), timings: [], since: 0 });
+  for (const L of learning.values())
+    Object.assign(L, { learned: startDelay(), timings: [], since: 0, raws: [], habit: 0 });
 }
 
 export const game = {
@@ -109,6 +110,8 @@ export const learning = new Map(),
         learned: id === 'self' ? startDelay() : learned('self').learned,
         timings: [],
         since: 0, // swings on this TV
+        raws: [],
+        habit: 0, // ms, see compensation in swing.js
         n: 0,
         target: id === 'self' ? aiming : new AimScale(),
       });
@@ -134,7 +137,7 @@ export const VENUES = ['stadium', 'beach'],
   onBeach = () => setup.venue === 'beach';
 export const setup = {
     venue: 'stadium',
-    mode: '1-1',
+    mode: '2-2',
     aimMode: 'time',
     skill: 'normal',
     matchLength: 1,
@@ -145,7 +148,7 @@ export const setup = {
 try {
   const g = JSON.parse(localStorage.getItem('tennis.menu')) || {};
   if (VENUES.includes(g.venue)) setup.venue = g.venue;
-  if (MODES[g.mode]) setup.mode = g.mode;
+  if (MODES[g.mode] && g.v === 2) setup.mode = g.mode; // before version 2 doubles were something else, so everybody sees them once
   if (DIFFICULTIES[g.skill]) setup.skill = g.skill;
   if ([1, 2].includes(g.matchLength)) setup.matchLength = g.matchLength;
 } catch {}

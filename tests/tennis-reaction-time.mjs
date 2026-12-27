@@ -6,7 +6,7 @@ const a = await launch('tennis-reaction-time', {
   storage: {
     'tennis.leftHanded': '0',
     'tennis.learned': JSON.stringify({ warmedUp: true, learned: DELAY * 1000 }),
-    'tennis.menu': JSON.stringify({ venue: 'stadium', mode: '1-1', skill: 'proLevel', matchLength: 2 }),
+    'tennis.menu': JSON.stringify({ venue: 'stadium', mode: '1-1', skill: 'proLevel', matchLength: 2, v: 2 }),
   },
 });
 const { touch, phone, tv, check, tap } = a;

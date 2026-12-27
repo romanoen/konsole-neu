@@ -1,5 +1,6 @@
 // One step of the game: where the ball is, who hits it next, who missed it.
 import { t } from '@console/i18n';
+import { runToNet } from './net-play.js';
 import { ball, clamp, dust, lerp, netHit } from './graphics.js';
 import { sounds } from './atmosphere.js';
 import { FAR_TEAM, FRONT_Z, NEAR_TEAM, PLAYER_Z, atBaseline, duel, everyone, human, receiver } from './players.js';
@@ -39,7 +40,9 @@ function updateContact(s, dt) {
   for (const p of everyone) {
     if (p === game.me || p === game.foe) continue;
     if (inFormation(p)) {
-      movePlayer(p, ...formationSpot(p, s), 0.9, dt, RETURN_PACE);
+      const run = runToNet(p, s);
+      if (run) movePlayer(p, ...run, dt);
+      else movePlayer(p, ...formationSpot(p, s), 0.9, dt, RETURN_PACE);
       continue;
     }
     const depth = duel() ? 11.4 : p.near ? director.myDepth : human(p) ? 11.4 : -director.foeDepth;
@@ -72,7 +75,15 @@ function waitForHuman(p, s, left) {
 export function step(dt) {
   game.T += dt;
   const s = game.shot;
-  if (s && s.waiting && game.queued && game.T > s.tHit && game.state === 'play')
+  // The ball waits on the strings for a swing that has started. For those who swing late because the TV is late it slows down as well.
+  const late = s && game.T - s.tHit;
+  if (
+    s &&
+    s.waiting &&
+    late > 0 &&
+    game.state === 'play' &&
+    (game.queued || (human(receiver(s)) && !s.ace && !s.fault && late < (compensation() / 1000) * game.rate))
+  )
     s.haltAt = Math.min(game.T - s.tHit, (s.haltAt || 0) + dt * 0.8);
   if (!s) {
     for (const p of everyone) movePlayer(p, ...figureLooks(p), 1, dt);
@@ -270,7 +281,12 @@ export function step(dt) {
         });
   if (game.warm >= game.warmUpHits && game.me.fell && game.T - game.me.fell.T < 2)
     next = director.pressOn(next, game.me.fell.dir, game.hit?.shot?.err === 0);
-  if (game.warm >= game.warmUpHits && next.kind !== 'high' && !next.ace)
-    next.mistakes = director.blunder(s.stretch || 0);
+  if (game.warm >= game.warmUpHits && next.kind !== 'high' && !next.ace) {
+    // Nobody enjoys a point that is given away. Most mistakes of the opponent become a high ball that you have to smash yourself.
+    const mistake = director.blunder(Math.max(s.stretch || 0, game.foe.front ? 0.55 : 0)); // volleys are difficult
+    if (mistake && (game.rally < 4 || Math.random() < 0.8))
+      next = director.ball('high', (Math.random() - 0.5) * 3.2, 0, 1.15);
+    else next.mistakes = mistake;
+  }
   foeShoots(next, ball.position.clone());
 }

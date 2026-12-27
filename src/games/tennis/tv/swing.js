@@ -1,5 +1,6 @@
 // From the swing on the phone to the shot: timing, quality, direction, fireball.
 import { t } from '@console/i18n';
+import { hitPoint, offerEarly, swungAtNet } from './net-play.js';
 import { api } from '@console/game';
 import { ball, burst, clamp, impact, lerp, setTrail } from './graphics.js';
 import { Combo, FOE } from './director.js';
@@ -48,11 +49,21 @@ export function sense(p, effect, strength = 1, startAt = 0, picture = true) {
 export function soundLead() {
   return autoCompensate ? Math.min(current().learned, 220) / 1000 : 0;
 }
+// Some swing when the ring turns green. Others watch the ball, and the TV shows that late, so they always swing later. Both are
+// right: `habit` is how late this player usually is, and the window moves along with it.
 export function compensation() {
-  return autoCompensate ? current().learned - soundLead() * 1000 : 0;
+  return autoCompensate ? current().habit : 0;
 }
-function recordTiming(ms) {
-  const L = current();
+// raw: real seconds next to the hitting point
+function recordTiming(raw) {
+  const L = current(),
+    ms = (raw + soundLead()) * 1000;
+  L.raws.push(raw * 1000);
+  if (L.raws.length > 7) L.raws.shift();
+  if (L.raws.length >= 2) {
+    const usual = [...L.raws].sort((a, b) => a - b)[Math.floor((L.raws.length - 1) / 2)];
+    L.habit = clamp(usual, 0, 260);
+  }
   L.n++;
   L.timings.push(ms);
   if (L.timings.length > 9) L.timings.shift();
@@ -97,7 +108,7 @@ const onTurn = (from) => {
 };
 // Serving is easy: every swing brings the ball over, the timing only decides how fast it gets. Some hit when the ring turns
 // green, others when they see the ball at the top, which is later by the delay of the TV. Both are right.
-const serveTiming = (raw) => (raw > 0 ? Math.max(0, raw - soundLead() - compensation() / 1000) : raw);
+const serveTiming = (raw) => (raw > 0 ? Math.max(0, raw - Math.max(soundLead(), compensation() / 1000)) : raw);
 // Raising the arm for the toss is fast as well, but it goes up
 const isServeSwing = (shape) => (shape.angle ?? 0) < 25 && shape.power > 0.12;
 const serveShape = (shape) => ({ ...shape, power: clamp(Number(shape.power) || 0, 0.03, 1), aim: 0 });
@@ -119,7 +130,8 @@ export function applySwing(id, from = 'self') {
       };
     return;
   }
-  if (raw < -EARLY - PULLS) return;
+  const { early, tHit } = game.shot;
+  if ((game.T - (early ? early.t : tHit)) / game.rate < -EARLY - PULLS) return;
   if (raw - compensation() / 1000 > LATE * Math.max(0.8, timingWindow())) {
     game.tried = 'late';
     return;
@@ -152,6 +164,9 @@ export function applyShape(id, shape, from = 'self') {
     }
     return;
   }
+  // Doubles: swung early, so the figure at the net takes it
+  if (swungAtNet(game.shot, game.shot.tHit + q.raw * game.rate, compensation() / 1000))
+    q.raw = (game.T - game.shot.tHit) / game.rate - clamp(shape.sinceT || 0, 0, 200) / 1000;
   q.dt = q.raw - compensation() / 1000;
   const w = Math.max(0.8, timingWindow());
   if (q.dt < -EARLY * w || q.dt > LATE * w) {
@@ -159,7 +174,7 @@ export function applyShape(id, shape, from = 'self') {
     game.queued = null;
     return;
   }
-  if (q.dt > -0.25 && !game.shot.hurried) recordTiming((q.raw + soundLead()) * 1000);
+  if (q.dt > -0.25) recordTiming(q.raw);
   const high = game.shot.type === 'high';
   q.shape = { ...shape, power: clamp(Number(shape.power) || 0, 0.03, 1), aim: clamp(Number(shape.aim) || 0, -1, 1) };
   q.waiting = Number.isFinite(shape.heading); // where to is told by aimsAt() in a moment
@@ -198,7 +213,7 @@ export function strike() {
     id: q.id,
     dt: q.dt,
     shape: q.shape || { type: 'drive', power: 0.45, aim: 0 },
-    from: ball.position.clone(),
+    from: hitPoint(s).clone(),
     T: game.T,
     high: s.type === 'high',
     toss: s.type === 'toss' ? { target: -game.serve.side, attempt: game.serve.attempt } : null,
@@ -362,10 +377,10 @@ export function playShot() {
     const front = !warm && !fault && !invitation && !game.hit.toss && atNet(game.hit.dir > 0 ? NEAR_TEAM : FAR_TEAM);
     if (front && look === 'stopShot') {
       if (Math.abs(shot.x - front.g.position.x) < 2.4) taker = front;
-    } else if (front && !['lob', 'smash', 'rescue'].includes(look) && (off || power < 0.55)) {
-      // A soft or badly timed ball close past the figure at the net is caught there. Hard, high or wide ones get through.
+    } else if (front && !human(front) && !['lob', 'smash', 'rescue'].includes(look)) {
+      // The computer at the net takes whatever passes closely. The harder the ball, the less it reaches. A lob goes over it.
       const x = lerp(game.hit.from.x, shot.x, (deep + FRONT_Z) / (deep + c.land));
-      if (Math.abs(x - front.g.position.x) < 1.3) {
+      if (Math.abs(x - front.g.position.x) < 1.9 - power) {
         taker = front;
         shot.x = x;
         c = { t1: c.t1 * 0.8, bow: 0.9, reach: FRONT_Z - 0.3, high: 1.25, air: true };
@@ -446,6 +461,11 @@ export function playShot() {
     if (s.winner && look === 'smash') s.v.y = 6.5; // bounces into the crowd
     if (!fault) s.reach = Math.abs(s.end.x - game.foe.g.position.x);
     director.shift({ err: shot.err, power: shot.raw, stretch: s.stretch });
+    // Taken early at the net: the other side has less time, that soon brings a ball to smash
+    if (game.hit.who.front && !game.hit.high && shot.err === 0 && power > 0.25) {
+      director.rushed = true;
+      director.pressure += 0.35;
+    }
     if (impactForce) director.pressure = Math.min(director.pressure + 0.25, director.rushed ? 9 : 1); // that costs them strength
     if (fault || (s.sluggish && s.winner)) {
       if (!(game.foe.act?.kind === 'dive' && game.foe.act.done !== null)) game.foe.act = null;
@@ -466,6 +486,7 @@ export function playShot() {
     giveTime(s, game.me);
     runUp(s, s.type);
   }
+  offerEarly(s);
   if (!fault) {
     callTurn();
     if (toHuman && !s.hot) sense(game.hit.dir < 0 ? game.foe : game.me, 'distant', 0.3 + 0.5 * power);
@@ -504,7 +525,7 @@ export function playShot() {
     burst(game.hit.from, Math.round(3 + 22 * power * power), fire ? 0xffa51f : 0xfff27a);
     impact(
       game.hit.from,
-      0.15 + 0.75 * power * power,
+      0.12 + 0.4 * power * power,
       fire ? 0xffa02a : game.hit.hitQuality === 'perfect' ? 0x7dffb0 : 0xe8ff7a,
     );
   }

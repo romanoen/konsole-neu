@@ -1,6 +1,6 @@
 // Flight of the ball: every shot is a finished path that is only played back.
 import { ball, clamp, lerp } from './graphics.js';
-import { human } from './players.js';
+import { FAR_TEAM, NEAR_TEAM, atNet, human } from './players.js';
 import { MARGIN } from './movement.js';
 import { GRAVITY, game, learned, tempo } from './state.js';
 import { flightTime } from './shot.js';
@@ -48,9 +48,16 @@ export function giveTime(s, p) {
   if (s.fault === 'netTouch' || s.roller || s.ace || s.sluggish) return;
   const forHuman = human(p) && !s.fault;
   const reaction = forHuman
-    ? game.level.reaction * (s.air ? 0.88 : 1) + clamp(learned(p.player).learned, 0, 220) / 1000
+    ? game.level.reaction * (s.air ? 0.88 : 1) * (atNet(p.near ? NEAR_TEAM : FAR_TEAM) ? 1.15 : 1) +
+      clamp(learned(p.player).learned, 0, 220) / 1000
     : 0;
-  const factor = (Math.max(reaction, s.who?.player ? flightTime(s) : 0) * tempo) / (s.t1 + s.t2);
+  const factor =
+    (Math.max(
+      reaction,
+      s.who?.player ? flightTime(s) * clamp((Math.abs(s.from.z) + Math.abs(s.end.z)) / 22, 0.6, 1) : 0,
+    ) *
+      tempo) /
+    (s.t1 + s.t2);
   if (factor <= 1) return;
   s.t1 *= factor;
   s.t2 *= factor;

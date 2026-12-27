@@ -43,13 +43,11 @@ if (!api.again) {
 } else game.musicFresh = true;
 
 export default {
-  onFrame() {
-    frame(performance.now());
-  },
-  onResize() {
-    resize();
+  onFrame(_, now) {
+    frame(now);
   },
   onEnergy: saveEnergy,
+  onResize: resize,
   onMessage(m, from = 'self') {
     // In the browser guests swing with the finger (guest/index.js), with the app like the host (phone/index.js)
     if (m.type === 'pose') return setPose(m.q, from);

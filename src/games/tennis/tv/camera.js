@@ -94,7 +94,7 @@ export function frame(now) {
       1 - Math.exp(-dt * 14),
     ),
   );
-  updateStage(dt, feel(dt));
+  updateStage(dt, feel(dt), !menu.open && game.state === 'play');
   showCharge(two);
   hasFireball();
   updateCue(dt);
@@ -122,7 +122,20 @@ export function frame(now) {
 // around: 1 front, -1 back. At the back everything is computed turned around the net post, see the moving group in graphics.js.
 // It stands far back and zooms in: that makes the court look wide and the opponent big.
 const CAMERA_FOV = 35;
+// While the camera moves, every single point of the picture changes. AirPlay then has to send more than twice as much, and on the TV
+// the game stutters. So during play it stands still where it sees the whole court,.
+const STILL = { x: 0, y: 8.25, z: 24.1, lx: 0, ly: -0.35, lz: -0.1 };
+const standsStill = () => !splitScreen();
 function moveCamera(v, team, around, dt) {
+  if (standsStill()) {
+    const c = 1 - Math.exp(-dt * 6);
+    for (const k in STILL) {
+      const to = STILL[k] + (k === 'ly' && onBeach() ? 0.75 : 0);
+      v[k] = Math.abs(to - v[k]) < 0.003 ? to : lerp(v[k], to, c);
+    }
+    v.roll = v.near = v.fov = 0;
+    return;
+  }
   const s = game.shot,
     highIn = game.state === 'play' && s && s.dir === around && s.type === 'high',
     close = highIn ? clamp(1 - (s.tHit - game.T) / 0.35, 0, 1) : 0;
@@ -194,11 +207,12 @@ function followBall() {
 function projectPoint(v) {
   // A short soft swing instead of random jumps from picture to picture, those look like stuttering on the TV
   const T = performance.now() / 1000,
-    swing = 0.22 * game.shake;
+    kick = standsStill() ? 0 : game.kick,
+    swing = standsStill() ? 0 : 0.22 * game.shake;
   camera.position.set(v.x + swing * Math.sin(T * 52), v.y + swing * Math.sin(T * 67), v.z);
   camera.lookAt(v.lx, v.ly, v.lz);
   camera.rotateZ(v.roll);
-  camera.fov = (camera.aspect < 1 ? 52 : CAMERA_FOV) - 4.3 * game.kick - 3.6 * v.near + v.fov * 0.7;
+  camera.fov = (camera.aspect < 1 ? 52 : CAMERA_FOV) - 4.3 * kick - 3.6 * v.near + v.fov * 0.7;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }

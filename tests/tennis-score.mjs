@@ -1,5 +1,9 @@
 import { launch, wait } from './browser.mjs';
-const a = await launch('tennis-score', { storage: { 'tennis.leftHanded': '0' } }),
+const mode = process.env.MODE || '2-2', // MODE=1-1 for singles
+  me = mode === '1-1' ? 'Du' : 'Dein Team';
+const a = await launch('tennis-score', {
+    storage: { 'tennis.leftHanded': '0', 'tennis.menu': JSON.stringify({ mode, v: 2 }) },
+  }),
   { touch, phone, tv, check, screenshot, tap } = a;
 await phone.evaluate(() => {
   window.__calls = [];
@@ -49,13 +53,13 @@ const G = () =>
   }));
 const points = [1, 0, 1, 0, 0, 1, 1, 1],
   wanted = [
-    '15 Du : 0',
-    '15 Du : 15',
-    '30 Du : 15',
-    '30 Du : 30',
-    '30 Du : 40',
+    `15 ${me} : 0`,
+    `15 ${me} : 15`,
+    `30 ${me} : 15`,
+    `30 ${me} : 30`,
+    `30 ${me} : 40`,
     'Einstand',
-    'Vorteil für dich',
+    mode === '1-1' ? 'Vorteil für dich' : 'Vorteil Dein Team',
     'Spiel gewonnen!',
   ],
   seen = [];

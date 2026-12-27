@@ -4,7 +4,7 @@ const a = await launch('tennis-easy-serve', {
   storage: {
     'tennis.leftHanded': '0',
     'tennis.learned': JSON.stringify({ warmedUp: true, learned: 214 }),
-    'tennis.menu': JSON.stringify({ venue: 'stadium', mode: '1-1', skill: 'normal', matchLength: 2 }),
+    'tennis.menu': JSON.stringify({ venue: 'stadium', mode: '1-1', skill: 'normal', matchLength: 2, v: 2 }),
   },
 });
 const { touch, phone, tv, check, tap } = a;

@@ -7,6 +7,7 @@ import { avatar, figure, gaze, loadAvatar, newAvatar } from './avatar-view.js';
 import { CARD, H, W, layOut, measure, pose, target } from './layout.js';
 import { battery, name, timeOfDay } from './bar.js';
 import { logFrame } from './frame-log.js';
+import { steady } from './steady-clock.js';
 import { center, cursor, magnet, trail } from './pointer.js';
 import { api, finishGame, launchGame, loading, pauseGame, resumeGame, stage, suspendedGame } from './game-runner.js';
 import { state } from './state.js';
@@ -90,6 +91,7 @@ let lastFrame = performance.now(),
   wipe = false;
 function frame(now) {
   requestAnimationFrame(frame);
+  now = steady(now);
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   if (state.activeGame && pose.open > 0.999 && target.open > 0.999) {
@@ -121,8 +123,10 @@ function frame(now) {
       if (state.countingDown > 0) return;
       e.textContent = '';
     }
-    logFrame(performance.now(), state.gameId, state.activeGame);
-    return state.activeGame.onFrame(dt);
+    const start = performance.now(),
+      { activeGame, gameId } = state;
+    activeGame.onFrame(dt, now);
+    return logFrame(start, gameId, activeGame, performance.now() - start);
   }
   $('countdownBox').classList.remove('isOn');
   if (document.body.classList.contains('playing')) document.body.classList.remove('playing');

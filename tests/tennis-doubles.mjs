@@ -4,7 +4,7 @@ const a = await launch('tennis-doubles', {
   storage: {
     'tennis.leftHanded': '0',
     'tennis.learned': JSON.stringify({ warmedUp: true, learned: 90 }),
-    'tennis.menu': JSON.stringify({ venue: 'stadium', mode: '2-2', skill: 'normal', matchLength: 2 }),
+    'tennis.menu': JSON.stringify({ venue: 'stadium', mode: '2-2', skill: 'normal', matchLength: 2, v: 2 }),
   },
 });
 const { touch, phone, tv, check, screenshot, tap } = a;
@@ -21,46 +21,90 @@ const teams = await tv.evaluate(() =>
 check('both figures in front belong to you', teams.filter((x) => x.startsWith('true,self')).length === 2, teams);
 check('one of them is the second one', teams.filter((x) => x.startsWith('true,self,true')).length === 1, teams);
 
+// Your timing decides who takes the ball: 'net' swings when it passes the front figure, 'back' lets it through.
+// `late`: watches the ball on a TV that shows everything that much later.
 await tv.evaluate(() => {
-  const d = __debug.activeGame._debug;
-  window.__log = { hits: { front: 0, back: 0 }, foe: { front: 0, back: 0 }, missed: 0, spots: [], vibrations: 0 };
+  const d = __debug.activeGame._debug,
+    { game: g } = d;
+  window.__plan = { who: 'back', late: 0, power: 0.6 };
+  window.__log = [];
   let id = 1000,
     mine = null,
-    seen = null;
-  const { game: g } = d;
-  setInterval(() => {
-    const s = g.shot;
-    if (!s || g.state !== 'play' || s.type === 'holding') return;
-    const p = d.receiver(s),
-      L = window.__log;
-    if (s !== seen) {
-      seen = s;
-      const [front, back] = [true, false].map((x) => d.everyone.find((q) => q.near && !!q.front === x));
-      if (g.rally > 1) L.spots.push([+front.g.position.z.toFixed(1), +back.g.position.z.toFixed(1)]);
-      if (s.dir < 0 && s.type !== 'toss' && !s.fault) L.foe[p.front ? 'front' : 'back']++;
-    }
-    if (s === mine || p.player !== 'self' || s.ace || g.T < s.tHit - 0.03) return;
-    mine = s;
-    if (s.type !== 'toss') L.hits[p.front ? 'front' : 'back']++;
+    seen = null,
+    entry = null;
+  const swing = (power, type = 'drive') => {
     id++;
     d.onSwing(id);
-    d.onShape(id, { type: 'drive', power: id % 3 ? 0.6 : 0.3, aim: 0, ccw: true, heading: 0, angle: 0 });
-  }, 8);
+    d.onShape(id, { type, power, aim: 0, ccw: true, heading: 0, angle: 0 });
+  };
+  let lastHit = g.hit;
+  setInterval(() => {
+    const s = g.shot,
+      plan = window.__plan;
+    if (g.hit !== lastHit) {
+      lastHit = g.hit;
+      if (g.hit?.who?.player === 'self' && !g.hit.toss && entry) entry.by = g.hit.who.front ? 'net' : 'back';
+    }
+    if (!s || g.state !== 'play' || s.type === 'holding' || d.receiver(s).player !== 'self') return;
+    if (s !== seen) {
+      seen = s;
+      entry =
+        s.type === 'toss' || s.serveBy ? null : { ...plan, offered: !!s.early, fault: s.fault, ace: !!s.ace, by: '' };
+      if (entry && !s.fault && !s.ace) window.__log.push(entry);
+    }
+    if (s === mine) return;
+    const atNet = plan.who === 'net' && s.early;
+    if (g.T < (atNet ? s.early.t : s.tHit) + plan.late) return;
+    mine = s;
+    if (entry) {
+      entry.offered = !!s.early;
+      entry.forced = !s.early && !!d.receiver(s).front; // short or high: only the front figure gets there
+    }
+    swing(plan.power);
+  }, 4);
 });
-const log = () => tv.evaluate(() => window.__log);
-for (let i = 0; i < 45 && !((await log()).hits.front >= 2 && (await log()).hits.back >= 5); i++) {
-  await wait(1000);
-  if (i === 18) await screenshot('rally');
-}
-const L = await log();
-console.log(JSON.stringify({ hits: L.hits, foe: L.foe, spots: L.spots.slice(0, 8) }));
-check('the figure at the net gets balls as well', L.hits.front >= 1, L.hits);
-check('most balls go to the back', L.hits.back > L.hits.front, L.hits);
+const collect = async (plan, seconds, picture) => {
+  await tv.evaluate((plan) => {
+    window.__plan = plan;
+    window.__log = [];
+  }, plan);
+  for (let i = 0; i < seconds * 10; i++) {
+    await wait(100);
+    if (
+      picture &&
+      (await tv.evaluate(() => __debug.activeGame._debug.hit?.who.front && __debug.activeGame._debug.game.shot.dir < 0))
+    ) {
+      await screenshot(picture);
+      picture = '';
+    }
+  }
+  const log = await tv.evaluate(() => window.__log.slice(0, -1));
+  const n = (f) => log.filter(f).length;
+  const r = {
+    balls: log.length,
+    offered: n((e) => e.offered),
+    net: n((e) => e.by === 'net'),
+    back: n((e) => e.by === 'back'),
+    missed: n((e) => !e.by),
+    forced: n((e) => e.forced),
+  };
+  console.log(JSON.stringify(plan), JSON.stringify(r));
+  return r;
+};
+await wait(7000);
+const early = await collect({ who: 'net', late: 0, power: 0.6 }, 17, 'net');
 check(
-  'one at the net, one at the back',
-  L.spots.every(([f, b]) => f < b),
-  L.spots,
+  'swung early: the figure at the net hits',
+  early.offered > 0 && early.net === early.offered + early.forced,
+  early,
 );
+const back = await collect({ who: 'back', late: 0, power: 0.6 }, 12, 'back');
+check('let it pass: the one at the back hits', back.net === back.forced && back.back > 0 && !back.missed, back);
+const slow = await collect({ who: 'net', late: 0.21, power: 0.6 }, 17);
+check('late because of the TV: still hits, at the net as well', slow.net > 0 && slow.missed <= 1, slow);
+const all = [early, back, slow], // each one alone has too few balls to judge that
+  sum = (key) => all.reduce((n, r) => n + r[key], 0);
+check('many balls can be taken at the net', sum('offered') + sum('forced') >= sum('balls') * 0.4, all);
 
 // Another TV: its own delay, and the old one comes back
 const learned = () => tv.evaluate(() => Math.round(__debug.activeGame._debug.learning.get('self').learned));

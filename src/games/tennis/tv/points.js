@@ -6,7 +6,7 @@ import { $ } from './ui.js';
 import { cheerFor, mexicanWave, sounds } from './atmosphere.js';
 import { FAR_TEAM, NEAR_TEAM, duel, everyone, human, humans, teamName } from './players.js';
 import { announceKey, bigScore, card, drawScore, showCall, toPhone } from './hud.js';
-import { director, game, menu, setup } from './state.js';
+import { director, game, menu, remember, setup } from './state.js';
 import { sense } from './swing.js';
 
 const PAUSE = 6400; // ms between two games
@@ -32,6 +32,7 @@ export function endPoint(iWin, text, sub = '') {
       duration: out ? 9 : over ? 2.6 : 1.5,
     };
   for (const p of humans()) if (!out) sense(p, p.near === iWin ? (over ? 'cheering' : 'point') : 'muffled', 1, 260);
+  remember(); // also if the app is closed in the middle of the match
   drawScore();
   board(text.toUpperCase(), true);
   clearTimeout(endPoint.t);
@@ -69,10 +70,10 @@ export function endPoint(iWin, text, sub = '') {
   bigScore(
     out ? '' : over ? 'games-' + game.score.gamesWon.join('-') : announceKey(game.score),
     over ? game.outcome : '',
-    550,
-    over ? 2100 : 1700,
+    400,
+    over ? 2100 : 1500,
   );
-  game.next = performance.now() + (out ? 5200 : over ? PAUSE : 2900);
+  game.next = performance.now() + (out ? 5200 : over ? PAUSE : 2300);
   game.won = iWin || asDuel;
   // Between two games: cheer first, then the score with music and a flight back to the baseline
   game.gameBreak = null;

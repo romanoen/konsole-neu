@@ -29,21 +29,26 @@ Measured on 2026-12-26 on an iPhone 14 Pro, only the TV part during a rally: the
 
 In `tools/`. The results are in Git, they are only needed after a change.
 
-| Script | Makes |
-|---|---|
-| `build-hit-sounds.mjs` | all hits from one recording |
-| `build-phone-sounds.mjs` | the sounds for the speaker of the phone, run after the first one |
-| `build-announcer.py` | the announcements |
-| `figures/build-meshes.mjs`, then `figures/build-medium-mesh.mjs` | the body parts, needs `meshoptimizer` |
+| Script                                                           | Makes                                                            |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `build-hit-sounds.mjs`                                           | all hits from one recording                                      |
+| `build-phone-sounds.mjs`                                         | the sounds for the speaker of the phone, run after the first one |
+| `build-announcer.py`                                             | the announcements                                                |
+| `figures/build-meshes.mjs`, then `figures/build-medium-mesh.mjs` | the body parts, needs `meshoptimizer`                            |
 
 ## Doubles
 
-Whoever has no teammate plays both figures (`shareFigures` in `tv/players.js`), also a friend on the other side. One stands at the net, the other one covers the baseline, and you swing whenever the ball comes to either of them. Both rackets follow the phone, both share one power charge.
+The default. Whoever has no teammate plays both figures (`shareFigures` in `tv/players.js`), also a friend on the other side. One stands at the net, the other one covers the baseline.
 
-- The server and the one who returns are at the back, the others at the net. That changes with every point.
-- Balls to your figure at the net: volleys, high and short ones, and 30 % of the balls to its side (`foeShoots` in `tv/opponent.js`).
-- The opponent at the net only catches soft or badly timed balls that pass closely (`playShot` in `tv/swing.js`).
-- Two friends in one team have one figure each and stand side by side.
+**The ball simply comes over, and your timing decides who takes it** (`tv/net-play.js`), as in the game of the Switch:
+
+- `offerEarly` works out for every ball when and where the figure at the net could volley it (`shot.early`). Not for serves, winners, balls over its head or far on the other side.
+- Swing when it passes the net figure and that one hits (`swungAtNet`). Let it pass and the one at the baseline gets it. There is no chance in it.
+- The figure at the net always runs for the ball and winds up (`runToNet`), so you can see that you may take it. The ring appears there first and moves to the back once the ball has passed.
+- Only short and high balls belong to the net figure alone, nobody else would get there (`foeShoots` in `tv/opponent.js`).
+- The computer at the net plays by the same idea: it catches balls that pass closely, hard ones less often (`playShot` in `tv/swing.js`).
+
+The server and the one who returns are at the back, the others at the net. That changes with every point. Both rackets follow the phone, both figures share one power charge. If a friend plays in your team, everybody has one figure and you stand side by side.
 
 ## Serve
 
@@ -61,23 +66,48 @@ Swings are only recognized if the phone knows where the TV is (`align` in `phone
 
 Measured on 2026-12-27 from a video of Nintendo Switch Sports, by the sound of the hits. Seconds from racket to racket:
 
-| | Reference | Before | Now |
-|---|---|---|---|
-| your ball | 1.2 to 1.5 | 0.45 to 1.0 | 1.15 to 1.45, rocket serve 1.3 |
-| ball of the opponent | 1.0 to 2.0 | 0.83 to 1.05 | 1.0 to 1.5 |
-| toss at the serve | 0.83 | 0.93 | 0.93 |
+|                      | Reference  | Before       | Now                            |
+| -------------------- | ---------- | ------------ | ------------------------------ |
+| your ball            | 1.2 to 1.5 | 0.45 to 1.0  | 1.15 to 1.45, rocket serve 1.3 |
+| ball of the opponent | 1.0 to 2.0 | 0.83 to 1.05 | 1.0 to 1.5                     |
+| toss at the serve    | 0.83       | 0.93         | 0.93                           |
 
 - `tempo` in `state.js` is 1 and does not rise in long rallies. It used to be 1.25 and went up to 1.56.
 - `flightTime` in `shot.js` says how long your ball flies at least. `giveTime` in `flight.js` stretches the flight.
 - Whether the opponent reaches a ball is decided before that, with the short times in `shot.js`. That keeps winners possible.
 - Smashes that nobody can reach stay fast.
 
+## Excitement
+
+Counted with a virtual player on 2026-12-27: more than half of the points ended because the opponent simply hit the net or out, often after one to three shots. Nobody enjoys that, so:
+
+- Most mistakes of the opponent become a high ball that you have to smash yourself (`step` in `rally.js`). In the first shots of a rally that is always so.
+- A clean ball taken early at the net puts the other side under pressure and soon brings a ball to smash (`playShot` in `swing.js`).
+- A hard ball is clearly faster than a soft one: 1.0 to 1.5 s (`flightTime` in `shot.js`). Balls towards you keep their minimum time.
+- 2.3 s between two points instead of 2.9.
+
 ## Delay of the TV
+
+Things move by an even clock (`src/shell/tv/steady-clock.js`), not by the time at which the page happens to start computing. Before, that differed by a few milliseconds from picture to picture, and the ball jumped unevenly at 60 pictures/s. The resolution also goes down as soon as more than 2.5 % of the pictures are late (`adapt` in `quality.js`), the average alone does not show them.
+
+### A calm picture for AirPlay
+
+A lone ball on a plain background runs smoothly over AirPlay, the game did not (tested on the TV on 2026-12-27), although the iPhone drew both cleanly. The difference is how much of the picture changes. The same rally as an H.264 video at constant quality (1080p60):
+
+|                                               | average   | highest quarter of a second |
+| --------------------------------------------- | --------- | --------------------------- |
+| camera follows, crowd moves                   | 12 Mbit/s | 20 Mbit/s                   |
+| camera stands still, crowd moves              | about 8   | 18                          |
+| camera and crowd stand still during the rally | 5.4       | 7.4                         |
+
+So `standsStill` in `tv/camera.js` keeps the camera in one place where it sees the whole court, without zoom or swinging at hits, and `updateStage()` stops the crowd during rallies. It can still be heard, and it jumps up when the point is over. In split screen the cameras still follow. On the TV of the user this is clearly smoother than before (2026-12-27).
 
 The picture never stops or slows down when a ball is hit. There used to be a short freeze for impact (30 to 90 ms), slow motion and a shaking camera. Together with the delay that looked like stuttering. Force now comes from vibration, sound, trail and sparks.
 
-Hard hits do not change the whole picture either (no darkening, no speed lines, only a small zoom). The frame log of 2026-12-27 shows about 60 pictures/s on the iPhone with single ones up to 46 ms late, so stronger stutter most likely arises on the way to the TV, and such effects are the hardest for a video stream.
+Hard hits do not change the whole picture either (no darkening, no speed lines, no zoom). The frame log of 2026-12-27 shows about 60 pictures/s on the iPhone with single ones up to 46 ms late, so stronger stutter most likely arises on the way to the TV, and such effects are the hardest for a video stream.
 
 AirPlay shows everything late, measured on 2026-12-26 on the TV of the user: 214 ms. The game learns this value from the swings (`learned` in `state.js`), remembers it for each TV by its AirPlay name (`tennis.delays`, `useTv`) and lets the ring turn green earlier by that amount. That fixes the timing, but not the lost reaction time.
 
-`giveTime` in `flight.js` therefore gives every ball that flies towards a human a minimum time: `reaction` in `LEVELS` plus the learned delay. It makes the ball fly longer, does not shrink the ring on such balls and does not learn from them. Balls out of reach after a dive stay fast. An attack vibrates at once instead of waiting for the picture.
+Many people swing when they see the ball, not when the ring turns green, so they are late by the delay on every shot. `habit` (`recordTiming` in `swing.js`) is the median of how late the last seven swings of a player were, and the window for a good hit moves along with it (`compensation`). The ball waits at the racket for that long.
+
+`giveTime` in `flight.js` therefore gives every ball that flies towards a human a minimum time: `reaction` in `LEVELS` plus the learned delay. It makes the ball fly longer and does not shrink the ring on such balls. Balls out of reach after a dive stay fast. An attack vibrates at once instead of waiting for the picture.

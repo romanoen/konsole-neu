@@ -1,5 +1,6 @@
 // Shots of the computer players.
 import { ball, burst, clamp, impact, setTrail } from './graphics.js';
+import { offerEarly } from './net-play.js';
 import { FOE } from './director.js';
 import { LINE } from './shot.js';
 import { sounds } from './atmosphere.js';
@@ -20,17 +21,12 @@ function hitPointOf(p) {
 export function foeShoots(b, from) {
   if (game.shot?.hot) hitPointOf(game.foe);
   if (b.mistakes) return foeFault(b, from);
-  // Doubles: some balls go to your figure at the net, always so that it can reach them
-  const front = !b.ace && game.warm >= game.warmUpHits && atNet(NEAR_TEAM);
-  if (front && Math.sign(b.x) === front.homeX && !['high', 'overOf', 'short', 'attack', 'volley'].includes(b.kind))
-    if (Math.random() < 0.3) b = { ...b, kind: 'volley' };
-  const forFront = front && ['volley', 'high', 'short'].includes(b.kind);
-  const c = FOE[b.kind](b.fast || 0),
-    toNet = forFront && b.kind === 'volley';
-  if (toNet) {
-    c.reach = FRONT_Z - 0.3;
-    b.x = front.g.position.x + (Math.random() - 0.5) * 3;
-  }
+  // Doubles: short and high balls can only be reached from the net. All others come through to the back, and you decide who
+  // takes them (net-play.js).
+  const front = !b.ace && atNet(NEAR_TEAM),
+    forFront = front && ['high', 'short'].includes(b.kind);
+  const c = FOE[b.kind](b.fast || 0);
+  if (forFront && b.kind === 'high') c.reach = FRONT_Z + 0.5;
   const way = -from.z + (c.air ? c.reach : c.land);
   if (b.kind === 'volley') c.t1 = Math.max(0.42, way * 0.052 * (1 - 0.2 * (b.fast || 0)));
   else if (!['high', 'overOf', 'short'].includes(b.kind)) c.t1 *= clamp(way / 18, 0.62, 1.1);
@@ -62,6 +58,7 @@ export function foeShoots(b, from) {
   // An attack is felt at once, before the TV shows it
   sense(game.me, b.kind === 'attack' ? 'closing' : 'distant', 0.3 + 0.4 * (b.fast || 0), 0, b.kind !== 'attack');
   runUp(s, b.kind);
+  offerEarly(s);
   callTurn();
 }
 // They miss: into the net or beyond the baseline

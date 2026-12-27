@@ -82,8 +82,8 @@ export const MINE = {
 export function flightTime({ type, power = 0.5, air, hot }) {
   if (type === 'smash') return 1;
   if (type === 'serveBy') return hot ? 1.3 : 1.45;
-  if (air) return 0.7;
-  return 1.45 - 0.3 * power;
+  if (air) return 0.65;
+  return 1.5 - 0.5 * power; // you see and feel how hard it was
 }
 
 // In the green ring only your swing steers. Only outside of it does the ball drift: too early across, too late outwards.

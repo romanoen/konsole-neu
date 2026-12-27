@@ -14,7 +14,7 @@ const WIDTHS = [1600, 1440, 1280, 1120];
 let savingLevel = 0,
   lowPowerOn = false;
 const ratioCap = () => (LIGHTWEIGHT ? 1 : Math.min(devicePixelRatio || 1, WIDTHS[savingLevel] / innerWidth)),
-  quality = { ratio: ratioCap(), max: ratioCap(), ms: 16, wait: 0, level: 0 };
+  quality = { ratio: ratioCap(), max: ratioCap(), ms: 16, late: 0, wait: 0, level: 0 };
 export const detailTier = () => Math.max(quality.level, savingLevel > 2 ? 2 : 0);
 function showCrowd() {
   crowd.geometry.instanceCount = Math.round(crowdMax * [1, 0.72, 0.45][detailTier()]);
@@ -54,10 +54,14 @@ export function adapt(ms, mayChange = true) {
   if (ms > 250) return; // the tab was in the background
   if (lowPowerOn) ms /= 2; // in low power mode iOS gives the page only 30 frames/s, that is not stuttering
   quality.ms = lerp(quality.ms, ms, 0.04);
+  quality.late = lerp(quality.late, ms > 25 ? 1 : 0, 0.004); // share of late pictures, you see those although the average is fine
   quality.wait += ms;
   if (quality.wait < 1500 || !mayChange) return;
   if (LIGHTWEIGHT) return; // on the TV every change freezes the picture for 1 to 2 seconds
-  if (quality.ms > 19.5 && quality.ratio > 0.8) quality.ratio = Math.max(0.8, quality.ratio * 0.84);
+  if (quality.late > 0.025 && quality.ratio * innerWidth > 1150) {
+    quality.max = quality.ratio = quality.ratio * 0.86; // stays there, otherwise it would go up and down all the time
+    quality.late = 0;
+  } else if (quality.ms > 19.5 && quality.ratio > 0.8) quality.ratio = Math.max(0.8, quality.ratio * 0.84);
   else if (quality.ms > 20 && quality.level < 2 && !beachOn) {
     quality.level++;
     showCrowd();

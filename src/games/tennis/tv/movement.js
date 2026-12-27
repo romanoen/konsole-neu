@@ -190,8 +190,9 @@ export function movePlayer(p, x, z, left, dt, highestOf = 24) {
   const s = game.shot,
     mine = p.near || human(p);
   const coming = s && !s.fault && p === receiver(s) && game.state === 'play';
-  p.next = coming ? Math.max(s.tHit, mine ? game.T : s.tHit) : null;
-  if (coming) p.high = s.end.y > (p.near ? 2.5 : 1.7) && kind !== 'dive';
+  const early = s?.early?.p === p && game.state === 'play' && game.T < s.early.t + 0.1 ? s.early : null; // could take it at the net
+  p.next = coming ? Math.max(s.tHit, mine ? game.T : s.tHit) : early ? Math.max(early.t, game.T) : null;
+  if (coming || early) p.high = (early || s).end?.y > (p.near ? 2.5 : 1.7) && kind !== 'dive';
   let near = Math.exp(-(((game.T - p.last) / 0.07) ** 2));
   let where = p.lastPos || ball.position;
   if (coming && s.tHit - game.T < 0.14 && !s.winner) {
@@ -276,7 +277,7 @@ export function sweat(dt) {
 // Tells the phone that the ball is coming to it
 export function callTurn() {
   const p = receiver(game.shot);
-  for (const q of everyone) q.nameTag.classList.toggle('onTurn', q === p && human(p));
+  for (const q of everyone) q.nameTag.classList.toggle('onTurn', human(p) && q.player === p.player);
   if (human(p) && p.player !== 'self') toPhone({ type: 'onTurn' }, p);
 }
 // How does the front figure get there?

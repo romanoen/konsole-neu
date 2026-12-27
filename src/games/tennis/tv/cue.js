@@ -75,7 +75,11 @@ export function updateCue(dt) {
   const s = game.shot,
     on = game.state === 'play' && s && !game.queued && !s.ace && !s.winner && !s.fault && human(receiver(s));
   const span = ringMode === 2 ? 0.75 : 0.48;
-  const left = on ? s.tHit - game.T - soundLead() * game.rate : 9; // earlier by as much as the system lags behind
+  // Doubles: first at the net, and if you let it pass at the back
+  const first = on && s.early && s.early.t - game.T - soundLead() * game.rate > -0.1 ? s.early : null,
+    end = (first || s)?.end,
+    at = first ? first.t : s?.tHit;
+  const left = on ? at - game.T - soundLead() * game.rate : 9; // earlier by as much as the system lags behind
   const k = left / (span * tempo),
     real = left / game.rate;
   const show = on && ringMode && k < 1 && real > -0.2;
@@ -86,12 +90,12 @@ export function updateCue(dt) {
     const size = (s.type === 'high' ? 1.35 : s.type === 'toss' ? 1.05 : 1) * (s.dir > 0 || splitScreen() ? 1 : 2.1),
       hot = Math.abs(real) < greenWindow() + 0.01,
       soft = ringMode === 2 ? 1 : 0.6;
-    if (hot && !s.greenOf) {
-      s.greenOf = true;
+    if (hot && !(first || s).greenOf) {
+      (first || s).greenOf = true;
       sense(receiver(s), 'current', 1, 0, false);
     }
-    cue.position.copy(s.end);
-    cueHeld.position.copy(s.end);
+    cue.position.copy(end);
+    cueHeld.position.copy(end);
     cue.quaternion.copy(camera.quaternion);
     cueHeld.quaternion.copy(camera.quaternion);
     cue.scale.setScalar(size * (1 + (ringMode === 2 ? 2.4 : 1.5) * Math.max(0, k)));
@@ -110,13 +114,13 @@ export function updateCue(dt) {
       cue.material.opacity = 0.9 * here;
     }
     arcs.forEach((b, i) => {
-      b.position.copy(s.end);
+      b.position.copy(end);
       b.quaternion.copy(camera.quaternion);
       b.scale.setScalar(size * pulse * (hot && full ? 1.15 : 1));
       b.material.color.copy(i < l ? GOLD : EMPTY);
       b.material.opacity = here * (i < l ? 1 : 0.55);
     });
-    disc.position.copy(s.end);
+    disc.position.copy(end);
     disc.quaternion.copy(camera.quaternion);
     disc.scale.setScalar(size);
     disc.material.color.copy(hot ? GREEN : GOLD);
@@ -125,7 +129,7 @@ export function updateCue(dt) {
       flame.position
         .set(0, 1.12 * size * pulse, 0)
         .applyQuaternion(camera.quaternion)
-        .add(s.end);
+        .add(end);
       flame.quaternion.copy(camera.quaternion);
       flame.scale.setScalar(size * pulse);
       flame.material.opacity = here;
@@ -136,7 +140,7 @@ export function updateCue(dt) {
         .set(Math.cos(w), Math.sin(w), 0)
         .multiplyScalar(0.8 * size)
         .applyQuaternion(camera.quaternion)
-        .add(s.end);
+        .add(end);
       spark(sparkPos, 0xffb01f, 0.4, 0, 1.2, 0, 0.16, 0, 0);
     }
   }

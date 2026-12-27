@@ -85,16 +85,22 @@ export function setVenue(venue) {
 /* ---------- Per frame ---------- */
 let frameNo = 0;
 // st: { cheer, blue, red, beat, wave, sea, show, color }, see `ambience` in the game
-export function updateStage(dt, st) {
-  time.value += dt;
+let pace = 1;
+// quiet: the crowd holds its breath during the rally, see moveCamera() in camera.js
+export function updateStage(dt, st, quiet) {
+  pace = lerp(pace, quiet && !beachOn ? 0 : 1, Math.min(1, dt * 5));
+  if (pace < 0.02) pace = 0;
+  time.value += dt * pace;
   const closed = Math.min(1, dt * 8);
-  for (const k of ['cheer', 'blue', 'red']) crowdU[k].value = lerp(crowdU[k].value, clamp(st[k], 0, 1), closed);
-  crowdU.beatLoop.value = st.beatLoop;
-  crowdU.wave.value = st.wave;
+  if (pace) {
+    for (const k of ['cheer', 'blue', 'red']) crowdU[k].value = lerp(crowdU[k].value, clamp(st[k], 0, 1), closed);
+    crowdU.beatLoop.value = st.beatLoop;
+    crowdU.wave.value = st.wave;
+  }
   ambienceU.sea.value = lerp(ambienceU.sea.value, st.sea, Math.min(1, dt * 2));
   show.isOn.value = lerp(show.isOn.value, st.show, Math.min(1, dt * 2.5));
   show.tint.value.set(st.tint);
-  ledTex.offset.x = (ledTex.offset.x + dt * ledSpeed) % 1;
+  ledTex.offset.x = (ledTex.offset.x + dt * ledSpeed * pace) % 1;
   netU.bulge.value *= Math.exp(-dt * 5);
   if (beachOn)
     beach.picture(
